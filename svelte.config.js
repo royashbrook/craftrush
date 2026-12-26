@@ -43,7 +43,7 @@ export default {
       // which failed the whole install and left the live site with no worker at
       // all: no offline play, no update banner, and nothing in the build to say so
       // because vite preview serves the same file happily.
-      files: (file) => !/\.DS_Store/.test(file) && !isHostConfig(file),
+      files: (file) => file !== 'og.png' && !/\.DS_Store/.test(file) && !isHostConfig(file),
     },
   },
 };
