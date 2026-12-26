@@ -55,16 +55,27 @@ test('a finger pans the street from anywhere: a house, a villager, the sky, and 
   expect(await page.evaluate(() => [scrollX, scrollY, visualViewport.scale])).toEqual([0, 0, 1]);
 });
 
-test('a finger that comes down on a house and wobbles still goes in, and a drag up or down does nothing', async ({ page }) => {
-  const { send, drag } = await openStreet(page);
+test('a finger that comes down on a house and wobbles still goes in', async ({ page }) => {
+  const { send } = await openStreet(page);
   const b = await left(page, '[data-house="end/0"]');
   const at = [b.x + b.width / 2, b.y + b.height * 0.6];
-  await drag(at, [at[0], at[1] - 160]);
-  await expect(page.locator('#street')).toBeVisible();
   await send('touchStart', [at]);
   await send('touchMove', [[at[0] + 5, at[1] - 4]]);
   await send('touchEnd', []);
   await expect(page.locator('#houseName')).toContainText('Moon Town 1');
+});
+
+test('a finger that drags up or down over a house does nothing', async ({ page }) => {
+  // no tap straight after it: some browsers take that as a finger stopping a flick, and send no click
+  const { drag } = await openStreet(page);
+  const b = await left(page, '[data-house="end/0"]');
+  const at = [b.x + b.width / 2, b.y + b.height * 0.6], was = await scrolled(page);
+  for (const by of [-160, 90]) {
+    await drag(at, [at[0], at[1] + by]);
+    await page.waitForTimeout(60);   // long enough for a click that goes astray
+    await expect(page.locator('#street')).toBeVisible();
+    expect(await scrolled(page)).toBe(was);
+  }
 });
 
 test('a second finger on the street changes nothing about the first', async ({ page }) => {
