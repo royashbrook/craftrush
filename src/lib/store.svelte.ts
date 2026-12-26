@@ -10,7 +10,7 @@ import { loadSave, persistSave } from '../../js/config.ts';
 import type { Save, HudState, RunResult } from '../../types/craftrush.js';
 import type { ACHIEVEMENTS } from '../../js/achievements.ts';
 
-export type Screen = 'menu' | 'pause' | 'shop' | 'house' | 'more' | 'about' | 'goals' | 'settings' | 'help' | 'install';
+export type Screen = 'menu' | 'pause' | 'shop' | 'village' | 'house' | 'more' | 'about' | 'goals' | 'settings' | 'help' | 'install';
 export type ShopCategory = 'skin' | 'cape' | 'hat' | 'trail' | 'pet';
 export type { UpdateStatus as UpdateState } from './update.ts';
 type Achievement = (typeof ACHIEVEMENTS)[number];
@@ -67,6 +67,7 @@ export const SCREENS: Record<Screen, ScreenDefinition> = {
   // dumping you out of the run.
   pause:     { title: 'Paused' },
   shop:      { tab: 'shop',  title: 'Skins & Shop' },
+  village:   { tab: 'house', title: 'My Village' },
   house:     { tab: 'house', title: 'My House' },
   more:      { tab: 'settings', title: 'Settings' },
   about:     { tab: 'settings', title: 'About', parent: 'more' },

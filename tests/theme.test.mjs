@@ -100,6 +100,8 @@ test('every theme has the same house ids and prices, whatever it paints them', (
     towns: h.towns.map((t) => [t.id, t.look.id, t.preset]),
     things: h.things.map((t) => [t.id, t.cost, t.size]),
     looks: h.looks.map((l) => [l.id, l.cost]),
+    roofs: h.towns.map((t) => t.outside.roof.shape),
+    folk: h.folk.map((f) => [f.id, f.sprite, f.looks.length]),
   });
   const themes = readdirSync(new URL('../themes/', import.meta.url), { withFileTypes: true })
     .filter((d) => d.isDirectory()).map((d) => d.name);

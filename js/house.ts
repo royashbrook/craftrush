@@ -12,7 +12,7 @@
 //  - Nothing is thrown away. Furniture goes back in `decorOwned`, friends go to
 //    `friendsAway`, and both come out again.
 //
-// `friendsAway` and `lastHouse` are new keys. An older copy of the game ignores
+// `friendsAway`, `lastHouse` and `hadPlayroom` are new keys. An older copy of the game ignores
 // and keeps keys it does not know, so a save can go back and forth.
 import type { Look, Save, Thing, Town } from '../types/craftrush.d.ts';
 import { COSMETICS, SKINS } from './config.ts';
@@ -65,10 +65,12 @@ function townRecords(save: Save): Rec {
 
 function hasPlayroom(save: Save) {
   // The first saves with a playroom were born with an empty one. Those players get
-  // the furnished house instead, unless they had bought it a look. `lastHouse` keeps
-  // the playroom on the list after everything in it has been put away.
-  return save.lastHouse === PLAYROOM || list(save.playmates).length > 0 || list(save.decor).length > 0
-    || LOOKS.some((l) => l.cost && l.id === save.roomTier);
+  // the furnished house instead, unless they had bought it a look. An emptied playroom
+  // looks the same as one of those, so `hadPlayroom` says that it was theirs. v1.7.2 makes
+  // it a town house and takes its keys away, and then there is none to show.
+  const kept = [save.playmates, save.decor, save.roomTier].some((v) => v !== undefined);
+  return (kept && (save.hadPlayroom === true || save.lastHouse === PLAYROOM))
+    || list(save.playmates).length > 0 || list(save.decor).length > 0 || LOOKS.some((l) => l.cost && l.id === save.roomTier);
 }
 
 function lookOf(id: unknown, town: string): Look {
@@ -126,6 +128,7 @@ export function currentHouse(save: Save, houses = listHouses(save)): HouseRef {
 
 /** Remember which house they went to, in a key of our own: the old pointer stays as it was. */
 export function goToHouse(save: Save, ref: HouseRef) {
+  if (ref.key === PLAYROOM || save.lastHouse === PLAYROOM) save.hadPlayroom = true;
   save.lastHouse = ref.key;
 }
 
@@ -200,22 +203,13 @@ export function looksFor(save: Save, ref: HouseRef) {
   }));
 }
 
-/** Old villagers are counted so the house can say hello. Nothing is paid out for them. */
-export function villagersWaiting(save: Save) {
-  const count = (crew: unknown) => Object.values(record(crew) ? crew : {})
-    .reduce<number>((sum, n) => sum + (typeof n === 'number' && n > 0 ? n : 0), 0);
-  let total = count(record(save.home) ? save.home.villagers : null);
-  for (const town of Object.values(townRecords(save))) if (record(town)) total += count(town.villagers);
-  return total;
-}
-
 // ---------- changing one house ----------
 //
 // Everything is read back through `save` after it is set. The save is a reactive
 // proxy in the app, and only the copy read back from it tells the screen.
 
-/** The stored house, putting the free one into the save if it is not there yet. */
-function openSlot(save: Save, ref: HouseRef): Slot {
+/** The stored house, putting it into the save, furnished, if it is not there yet. */
+export function openSlot(save: Save, ref: HouseRef): Slot {
   if (ref.key === PLAYROOM) goToHouse(save, ref);
   const there = slotOf(save, ref);
   if (there) return there;

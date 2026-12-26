@@ -99,6 +99,9 @@ an offline fullscreen app.
 - **Emeralds** buy skins AND cosmetics in the shop: capes (always visible — the
   camera rides behind the crowd), hats, arrow trails, pets. Beat the boss to
   advance to the next biome.
+- **Village**: one street with every house you own, town by town, and your villagers
+  walking about. Pan it with a finger, tap a house to go in, tap a villager for a wave.
+  Another house costs run emeralds. Nobody on the street earns or asks for anything.
 - **House**: a wide room of your own. Buy furniture with run emeralds, drag it
   about, dress up friends in things you own. It only spends, never earns, and
   nothing in it is ever lost.
@@ -158,6 +161,7 @@ js/boss.ts                boss fights
 js/mastery.ts             run grades, persistent records, badges and next target
 js/config.ts              tuning, economy, save and theme re-exports
 js/house.ts               the houses in a save: reading old ones, changing one thing
+js/village.ts             who stands on the street, and buying another house
 themes/<id>/              theme data, source art and packed atlas
 tools/                    theme, atlas and rescue-page builders
 tests/                    node integration and Playwright browser coverage

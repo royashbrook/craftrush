@@ -13,18 +13,19 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { save, nav, commit, go } from '../lib/store.svelte.ts';
+  import { save, nav, commit, go, back } from '../lib/store.svelte.ts';
   import { Audio } from '../../js/audio.ts';
   import { SKINS } from '../../js/config.ts';
   import { getSprite } from '../../js/assets.ts';
   import {
     THINGS, addFriend, bringFriendBack, buyThing, currentHouse, dressFriend, friendsAway, friendsIn,
     goToHouse, houseFull, inBox, listHouses, looksFor, moveFriend, moveThing, placeThing, putFriendAway,
-    putThingAway, roomLayout, setLook, strangeThings, thingById, thingsIn, villagersWaiting, wardrobe,
+    putThingAway, roomLayout, setLook, strangeThings, thingById, thingsIn, wardrobe,
     type Friend, type HouseRef, type Part, type PlacedFriend, type PlacedThing,
   } from '../../js/house.ts';
   import { FRIEND_H, FRIEND_W, drawFriend, drawRoom, type Pose } from '../lib/roomart.ts';
   import { dragItem, type DragParams } from '../lib/dragItem.ts';
+  import { panByMouse } from '../lib/panByMouse.ts';
   import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
 
@@ -36,7 +37,6 @@
   const friends = $derived(friendsIn(save, house));
   const resting = $derived(friendsAway(save).reverse());   // the last one put away first
   const looks = $derived(looksFor(save, house));
-  const villagers = $derived(villagersWaiting(save));
 
   let tray = $state<Tray | null>(null);
   let picked = $state('');                       // a card that has a price, waiting for the green button
@@ -78,18 +78,6 @@
     return () => seen.disconnect();
   });
   $effect(() => { if (backdrop && viewW && viewH) drawRoom(backdrop, house.look, roomW, viewH, unit); });
-
-  /** Fingers scroll the room by themselves; a mouse needs a hand. */
-  function mousePan(e: PointerEvent) {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || !scene) return;
-    const el = scene, from = e.clientX, was = el.scrollLeft;
-    el.setPointerCapture(e.pointerId);
-    const move = (m: PointerEvent) => { el.scrollLeft = was - (m.clientX - from); };
-    const stop = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop); };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', stop);
-    el.addEventListener('pointercancel', stop);
-  }
 
   const wide = (item: { w: number }) => Math.max(44, item.w);
   const tall = (item: { h: number }) => Math.max(44, item.h);
@@ -193,12 +181,12 @@
   }
 
   // ---------- the tray ----------
-  function open(next: Tray | null, stayOn = '') {
+  function open(next: Tray | null, stayOn = '', quiet = false) {
     Audio.sfx('click');
     const was = tray;
     if (next === 'things') sortCards();
     tray = next; picked = ''; full = false;
-    if (next !== was) screenChanged();
+    if (next !== was && !quiet) screenChanged();
     if (next) void focusOn('#houseTray');
     else if (was) void focusOn(stayOn || { things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was]);
   }
@@ -263,13 +251,28 @@
 
   function visit(ref: HouseRef, stayOn = '') {
     goToHouse(save, ref); commit();
-    open(null, stayOn);
+    open(null, stayOn, !!stayOn);
     if (scene) scene.scrollLeft = 0;
   }
-  const step = (by: number) => visit(houses[(houses.findIndex((h) => h.key === house.key) + by + houses.length) % houses.length],
-    by < 0 ? '#btnHousePrev' : '#btnHouseNext');
+  /** Every tap on an arrow is a step. Closing a tray moves the arrows on a wide screen, and only
+      then has the next quick tap landed on something else. */
+  async function step(by: number) {
+    const arrow = by < 0 ? '#btnHousePrev' : '#btnHouseNext';
+    const at = () => document.querySelector(`#house ${arrow}`)?.getBoundingClientRect().left;
+    const was = tray ? at() : undefined;
+    visit(houses[(houses.findIndex((h) => h.key === house.key) + by + houses.length) % houses.length], arrow);
+    await tick();
+    if (was !== undefined && Math.abs((at() ?? was) - was) > 24) screenChanged();
+  }
 
   function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); screenChanged(); }
+
+  /** Out of the front door. Back to where they were on the street, if that is where they came from. */
+  function outside() {
+    Audio.sfx('click');
+    if (nav.stack.at(-1) === 'village') back(); else go('village', { push: false });
+    screenChanged();
+  }
 
   /** To the shelf that sells this. Pushed, so the shop's Back is one tap home. */
   function toShop(what: Part) {
@@ -295,7 +298,7 @@
 <div id="house" class="overlay">
   <div id="houseView">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div id="houseScene" bind:this={scene} onpointerdown={mousePan}>
+    <div id="houseScene" bind:this={scene} onpointerdown={panByMouse}>
       <div class="houseRoom" style="width:{roomW}px">
         <canvas bind:this={backdrop} class="houseBackdrop" aria-hidden="true"></canvas>
         {#each things as t (t.at)}
@@ -331,14 +334,12 @@
         <span class="houseBtn plain" id="houseName"><Sprite name="ui_house" /><span>{house.name}</span></span>
       {/if}
     </div>
-    {#if villagers > 0}
-      <div id="houseVillagers">Your villagers are on their way back!</div>
-    {/if}
   </div>
 
   <div id="houseSide">
     {#if !tray}
       <div id="houseTools">
+        <button class="houseBtn" id="btnOutside" onclick={outside}><Sprite name="ui_village" scale={3} /><span>Village</span></button>
         <button class="houseBtn" id="btnThings" onclick={() => open('things')}><Sprite name="ui_sofa" scale={3} /><span>Things</span></button>
         <button class="houseBtn" id="btnFriends" onclick={() => open('friends')}><Sprite name="ui_person" scale={3} /><span>Friends</span></button>
         <button class="houseBtn" id="btnLook" onclick={() => open('look')}><Sprite name="ui_palette" scale={3} /><span>Paint</span></button>

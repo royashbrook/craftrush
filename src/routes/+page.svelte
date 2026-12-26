@@ -35,9 +35,9 @@
   let checkForUpdate = $state(() => {});
 
   let refit = () => {};
-  // The house covers the whole stage, so nothing of the run is seen or drawn
-  // behind it. A run that is going always wins.
-  const inHouse = $derived(nav.screen === 'house' && (!nav.playing || nav.paused));
+  // The village and the house cover the whole stage, so nothing of the run is seen
+  // or drawn behind them. A run that is going always wins.
+  const inHouse = $derived((nav.screen === 'house' || nav.screen === 'village') && (!nav.playing || nav.paused));
   $effect(() => { void inHouse; refit(); });
 
   function pauseGame(force?: boolean) {
@@ -126,7 +126,7 @@
         const vw = vv ? vv.width : window.innerWidth;
         const vh = vv ? vv.height : window.innerHeight;
         const phone = vw / vh <= 0.68;
-        // The house is a wide room, so it gets the whole screen whichever way it
+        // The house and the street are wide, so they get the whole screen whichever way it
         // is turned. The run keeps its portrait column and its own resolution.
         surface.classList.toggle('fullscreen', phone || inHouse);
         surface.classList.toggle('inHouse', inHouse);

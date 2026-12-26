@@ -1624,7 +1624,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.9,
         "y": 0.92
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#7ec850",
+       "grassAlt": "#69b33f",
+       "roof": {
+        "shape": "gable",
+        "colour": "#d9573f",
+        "alt": "#b8412e"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#9be06a",
+         "g": "#5fb544",
+         "G": "#3f8f35",
+         "f": "#e8483a"
+        }
+       }
+      }
      },
      {
       "id": "cherry",
@@ -1665,7 +1683,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#a8d98a",
+       "grassAlt": "#93c676",
+       "roof": {
+        "shape": "gable",
+        "colour": "#c9577f",
+        "alt": "#a8436a"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffd9e6",
+         "g": "#f7a6c4",
+         "G": "#dd7fa4",
+         "f": "#fff6fa"
+        }
+       }
+      }
      },
      {
       "id": "desert",
@@ -1706,7 +1742,19 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#ecd797",
+       "grassAlt": "#dcc37e",
+       "roof": {
+        "shape": "flat",
+        "colour": "#e07b3c",
+        "alt": "#fff1d6"
+       },
+       "tree": {
+        "sprite": "cactus"
+       }
+      }
      },
      {
       "id": "snowy",
@@ -1747,7 +1795,26 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.9,
         "y": 0.92
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#f1f7fb",
+       "grassAlt": "#d9e7f1",
+       "roof": {
+        "shape": "steep",
+        "colour": "#5b84b1",
+        "alt": "#46698f"
+       },
+       "fence": "#9dbbd0",
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffffff",
+         "g": "#dcebf5",
+         "G": "#a9c6da",
+         "f": "#8fd0ff"
+        }
+       }
+      }
      },
      {
       "id": "savanna",
@@ -1788,7 +1855,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#d9c25a",
+       "grassAlt": "#c6ae48",
+       "roof": {
+        "shape": "gable",
+        "colour": "#cf9f42",
+        "alt": "#ab7f2d"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#cdd35e",
+         "g": "#9fa83c",
+         "G": "#78802a",
+         "f": "#ffb347"
+        }
+       }
+      }
      },
      {
       "id": "mushroom",
@@ -1829,7 +1914,19 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#a9c98a",
+       "grassAlt": "#93b575",
+       "roof": {
+        "shape": "round",
+        "colour": "#d84a3e",
+        "alt": "#fff6e8"
+       },
+       "tree": {
+        "sprite": "street_toadstool"
+       }
+      }
      },
      {
       "id": "end",
@@ -1870,7 +1967,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#cfc6e6",
+       "grassAlt": "#b9aed6",
+       "roof": {
+        "shape": "round",
+        "colour": "#6f5a9e",
+        "alt": "#cbb8f0"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#f3ebff",
+         "g": "#c3b0ea",
+         "G": "#957fc6",
+         "f": "#fff7c2"
+        }
+       }
+      }
      },
      {
       "id": "nether",
@@ -1911,7 +2026,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#8f6152",
+       "grassAlt": "#7a5043",
+       "roof": {
+        "shape": "steep",
+        "colour": "#453b48",
+        "alt": "#ff8a3c"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffb35a",
+         "g": "#e8702c",
+         "G": "#a83f1f",
+         "f": "#ffe27a"
+        }
+       }
+      }
      }
     ],
     "things": [
@@ -2033,6 +2166,207 @@ export const THEMES: Record<string, PackedTheme> = {
       "trim": "#b6ad99",
       "floor": "#dcd5c4",
       "floorAlt": "#cac2af"
+     }
+    ],
+    "street": {
+     "sky": [
+      "#6fbdf0",
+      "#dff3fb"
+     ],
+     "cloud": "#ffffff",
+     "hillFar": "#a9d6c0",
+     "hill": "#86c48a",
+     "road": "#d3bb90",
+     "roadAlt": "#bfa577",
+     "kerb": "#ece3cc",
+     "kerbAlt": "#cfc4a8",
+     "glass": "#ffeeb0",
+     "glow": "#fff4c4",
+     "fence": "#fbf6ea",
+     "post": "#5a4632",
+     "stone": "#a9a49a",
+     "stoneAlt": "#8b867c",
+     "ink": "#33241c"
+    },
+    "folk": [
+     {
+      "id": "farmer",
+      "name": "Farmer",
+      "sprite": "folk_farmer",
+      "looks": [
+       {},
+       {
+        "s": "#8a5a3c",
+        "h": "#2f211c",
+        "t": "#4fa85a",
+        "a": "#2f7a8c"
+       },
+       {
+        "s": "#d99a6c",
+        "h": "#e8c25a",
+        "t": "#e8a83a",
+        "p": "#6a5aa8",
+        "a": "#7a3f8c"
+       },
+       {
+        "s": "#5f3b28",
+        "h": "#17110f",
+        "t": "#f0e2c2",
+        "p": "#8a4b34",
+        "a": "#3f8f4a"
+       }
+      ]
+     },
+     {
+      "id": "miner",
+      "name": "Miner",
+      "sprite": "folk_miner",
+      "looks": [
+       {},
+       {
+        "s": "#f4c6a0",
+        "h": "#d8d3cc",
+        "t": "#8c5a4a",
+        "a": "#ffe14f"
+       },
+       {
+        "s": "#74492f",
+        "h": "#1c1413",
+        "y": "#f0f0e8",
+        "Y": "#bfc4c8",
+        "a": "#5fc9a0"
+       },
+       {
+        "s": "#efb58a",
+        "h": "#c4592a",
+        "y": "#7ac0f0",
+        "Y": "#4a8fc4",
+        "t": "#4a7a4f"
+       }
+      ]
+     },
+     {
+      "id": "fisher",
+      "name": "Fisher",
+      "sprite": "folk_fisher",
+      "looks": [
+       {},
+       {
+        "s": "#7a4c33",
+        "h": "#1f1614",
+        "a": "#e0604a",
+        "A": "#b0402f",
+        "t": "#5fb8c9",
+        "g": "#357f92",
+        "b": "#ffd24a"
+       },
+       {
+        "s": "#f6cda8",
+        "h": "#eec85f",
+        "a": "#58a86a",
+        "A": "#3a7f4c",
+        "t": "#ff9a56",
+        "g": "#c9642a",
+        "b": "#3f5fa0"
+       },
+       {
+        "s": "#b97a4e",
+        "h": "#30211b",
+        "a": "#9a6ad0",
+        "A": "#6f46a5",
+        "t": "#a8d860",
+        "g": "#6a9a34",
+        "b": "#5a3a80"
+       }
+      ]
+     },
+     {
+      "id": "trader",
+      "name": "Trader",
+      "sprite": "folk_trader",
+      "looks": [
+       {},
+       {
+        "s": "#f2c09a",
+        "h": "#a84f2a",
+        "a": "#e0503f",
+        "t": "#3f7fb8",
+        "p": "#2f4f78"
+       },
+       {
+        "s": "#6a432c",
+        "h": "#120d0c",
+        "a": "#f0a030",
+        "A": "#7a2f20",
+        "t": "#4f9a58",
+        "p": "#34603c"
+       },
+       {
+        "s": "#e8ab80",
+        "h": "#6a4530",
+        "a": "#6a5fd0",
+        "t": "#e07a98",
+        "p": "#8c4560"
+       }
+      ]
+     },
+     {
+      "id": "librarian",
+      "name": "Librarian",
+      "sprite": "folk_librarian",
+      "looks": [
+       {},
+       {
+        "s": "#9a6240",
+        "h": "#1f1614",
+        "t": "#c94f6a",
+        "p": "#46549a",
+        "P": "#323d78"
+       },
+       {
+        "s": "#f0b48a",
+        "h": "#e2e0e6",
+        "t": "#5a9a6a",
+        "p": "#a85a34",
+        "P": "#823f20"
+       },
+       {
+        "s": "#5a3826",
+        "h": "#4a2418",
+        "t": "#6fb8e0",
+        "p": "#d9704a",
+        "P": "#ab4d2c"
+       }
+      ]
+     },
+     {
+      "id": "neighbour",
+      "name": "Neighbour",
+      "sprite": "folk_neighbour",
+      "looks": [
+       {},
+       {
+        "s": "#f2c09a",
+        "h": "#d06a2a",
+        "a": "#7ad0ff",
+        "t": "#7a5fc0",
+        "p": "#3f6fb5"
+       },
+       {
+        "s": "#6a432c",
+        "h": "#17110f",
+        "a": "#ffb03a",
+        "t": "#e0566a",
+        "p": "#4a8f5a"
+       },
+       {
+        "s": "#e0a478",
+        "h": "#f0cf6a",
+        "a": "#c77ae8",
+        "t": "#4a90d8",
+        "p": "#8a5a3c"
+       }
+      ]
      }
     ]
    }
@@ -3655,7 +3989,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.9,
         "y": 0.92
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#143a2c",
+       "grassAlt": "#1f6a48",
+       "roof": {
+        "shape": "gable",
+        "colour": "#ff2d95",
+        "alt": "#a8186a"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#a8ff5a",
+         "g": "#39d14a",
+         "G": "#1a8a4a",
+         "f": "#ff4fd8"
+        }
+       }
+      }
      },
      {
       "id": "cherry",
@@ -3696,7 +4048,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#3d1440",
+       "grassAlt": "#6a2468",
+       "roof": {
+        "shape": "gable",
+        "colour": "#ff7ad1",
+        "alt": "#b84a96"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffd0f4",
+         "g": "#ff7ad1",
+         "G": "#b0388e",
+         "f": "#ffe14f"
+        }
+       }
+      }
      },
      {
       "id": "desert",
@@ -3737,7 +4107,19 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#40260e",
+       "grassAlt": "#6a4018",
+       "roof": {
+        "shape": "flat",
+        "colour": "#ff5e2e",
+        "alt": "#ffe14f"
+       },
+       "tree": {
+        "sprite": "cactus"
+       }
+      }
      },
      {
       "id": "snowy",
@@ -3778,7 +4160,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.9,
         "y": 0.92
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#12304e",
+       "grassAlt": "#1f5580",
+       "roof": {
+        "shape": "steep",
+        "colour": "#7ee0ff",
+        "alt": "#3a8fc0"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffffff",
+         "g": "#9ae8ff",
+         "G": "#4aa0d8",
+         "f": "#ff4fd8"
+        }
+       }
+      }
      },
      {
       "id": "savanna",
@@ -3819,7 +4219,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#3a2a10",
+       "grassAlt": "#64481a",
+       "roof": {
+        "shape": "gable",
+        "colour": "#ffb03a",
+        "alt": "#b86a1c"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#fff27a",
+         "g": "#d8b82a",
+         "G": "#8a7a1a",
+         "f": "#ff8d3a"
+        }
+       }
+      }
      },
      {
       "id": "mushroom",
@@ -3860,7 +4278,27 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#1f2c1c",
+       "grassAlt": "#2f5a2a",
+       "roof": {
+        "shape": "round",
+        "colour": "#c76bff",
+        "alt": "#39ff14"
+       },
+       "tree": {
+        "sprite": "street_toadstool",
+        "palette": {
+         "r": "#a03fe0",
+         "R": "#6a2aa0",
+         "h": "#d08aff",
+         "w": "#39ff14",
+         "s": "#cfc4ff",
+         "S": "#8f80d0"
+        }
+       }
+      }
      },
      {
       "id": "end",
@@ -3901,7 +4339,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.86,
         "y": 0.82
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#241f45",
+       "grassAlt": "#3d3578",
+       "roof": {
+        "shape": "round",
+        "colour": "#8a78ff",
+        "alt": "#e8b8ff"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#f0e0ff",
+         "g": "#a99bff",
+         "G": "#6a58d0",
+         "f": "#7ee0ff"
+        }
+       }
+      }
      },
      {
       "id": "nether",
@@ -3942,7 +4398,25 @@ export const THEMES: Record<string, PackedTheme> = {
         "x": 0.92,
         "y": 0.94
        }
-      ]
+      ],
+      "outside": {
+       "grass": "#32101a",
+       "grassAlt": "#5a1f2c",
+       "roof": {
+        "shape": "steep",
+        "colour": "#6a1624",
+        "alt": "#ff9d3c"
+       },
+       "tree": {
+        "sprite": "street_tree",
+        "palette": {
+         "a": "#ffe14f",
+         "g": "#ff7a2e",
+         "G": "#c02a2e",
+         "f": "#ffffff"
+        }
+       }
+      }
      }
     ],
     "things": [
@@ -4064,6 +4538,226 @@ export const THEMES: Record<string, PackedTheme> = {
       "trim": "#ff4fd8",
       "floor": "#cfd4f5",
       "floorAlt": "#a7aeea"
+     }
+    ],
+    "street": {
+     "sky": [
+      "#0d0722",
+      "#4a1a78"
+     ],
+     "cloud": "#5a2a90",
+     "hillFar": "#32145c",
+     "hill": "#26104a",
+     "road": "#1b1436",
+     "roadAlt": "#00b8c8",
+     "kerb": "#3a2a6a",
+     "kerbAlt": "#ff2d95",
+     "glass": "#fff27a",
+     "glow": "#00f0ff",
+     "fence": "#00f0ff",
+     "post": "#7a5ad0",
+     "stone": "#3a3060",
+     "stoneAlt": "#2a2248",
+     "ink": "#7ee0ff"
+    },
+    "folk": [
+     {
+      "id": "farmer",
+      "name": "Farmer",
+      "sprite": "folk_farmer",
+      "looks": [
+       {
+        "t": "#00f0ff",
+        "a": "#ff4fd8"
+       },
+       {
+        "s": "#8a5a3c",
+        "h": "#2f211c",
+        "t": "#ff4fd8",
+        "a": "#39ff14"
+       },
+       {
+        "s": "#d99a6c",
+        "h": "#e8c25a",
+        "t": "#a8ff5a",
+        "p": "#6a5aa8",
+        "a": "#7ee0ff"
+       },
+       {
+        "s": "#5f3b28",
+        "h": "#17110f",
+        "t": "#ffe14f",
+        "p": "#8a4b34",
+        "a": "#c76bff"
+       }
+      ]
+     },
+     {
+      "id": "miner",
+      "name": "Miner",
+      "sprite": "folk_miner",
+      "looks": [
+       {
+        "t": "#00f0ff",
+        "a": "#ff4fd8"
+       },
+       {
+        "s": "#f4c6a0",
+        "h": "#d8d3cc",
+        "t": "#ff4fd8",
+        "a": "#39ff14"
+       },
+       {
+        "s": "#74492f",
+        "h": "#1c1413",
+        "y": "#f0f0e8",
+        "Y": "#bfc4c8",
+        "a": "#7ee0ff",
+        "t": "#a8ff5a"
+       },
+       {
+        "s": "#efb58a",
+        "h": "#c4592a",
+        "y": "#7ac0f0",
+        "Y": "#4a8fc4",
+        "t": "#ffe14f",
+        "a": "#c76bff"
+       }
+      ]
+     },
+     {
+      "id": "fisher",
+      "name": "Fisher",
+      "sprite": "folk_fisher",
+      "looks": [
+       {
+        "t": "#00f0ff",
+        "a": "#ff4fd8"
+       },
+       {
+        "s": "#7a4c33",
+        "h": "#1f1614",
+        "a": "#39ff14",
+        "A": "#b0402f",
+        "t": "#ff4fd8",
+        "g": "#357f92",
+        "b": "#ffd24a"
+       },
+       {
+        "s": "#f6cda8",
+        "h": "#eec85f",
+        "a": "#7ee0ff",
+        "A": "#3a7f4c",
+        "t": "#a8ff5a",
+        "g": "#c9642a",
+        "b": "#3f5fa0"
+       },
+       {
+        "s": "#b97a4e",
+        "h": "#30211b",
+        "a": "#c76bff",
+        "A": "#6f46a5",
+        "t": "#ffe14f",
+        "g": "#6a9a34",
+        "b": "#5a3a80"
+       }
+      ]
+     },
+     {
+      "id": "trader",
+      "name": "Trader",
+      "sprite": "folk_trader",
+      "looks": [
+       {
+        "t": "#00f0ff",
+        "a": "#ff4fd8"
+       },
+       {
+        "s": "#f2c09a",
+        "h": "#a84f2a",
+        "a": "#39ff14",
+        "t": "#ff4fd8",
+        "p": "#2f4f78"
+       },
+       {
+        "s": "#6a432c",
+        "h": "#120d0c",
+        "a": "#7ee0ff",
+        "A": "#7a2f20",
+        "t": "#a8ff5a",
+        "p": "#34603c"
+       },
+       {
+        "s": "#e8ab80",
+        "h": "#6a4530",
+        "a": "#c76bff",
+        "t": "#ffe14f",
+        "p": "#8c4560"
+       }
+      ]
+     },
+     {
+      "id": "librarian",
+      "name": "Librarian",
+      "sprite": "folk_librarian",
+      "looks": [
+       {
+        "t": "#00f0ff"
+       },
+       {
+        "s": "#9a6240",
+        "h": "#1f1614",
+        "t": "#ff4fd8",
+        "p": "#46549a",
+        "P": "#323d78"
+       },
+       {
+        "s": "#f0b48a",
+        "h": "#e2e0e6",
+        "t": "#a8ff5a",
+        "p": "#a85a34",
+        "P": "#823f20"
+       },
+       {
+        "s": "#5a3826",
+        "h": "#4a2418",
+        "t": "#ffe14f",
+        "p": "#d9704a",
+        "P": "#ab4d2c"
+       }
+      ]
+     },
+     {
+      "id": "neighbour",
+      "name": "Neighbour",
+      "sprite": "folk_neighbour",
+      "looks": [
+       {
+        "t": "#00f0ff",
+        "a": "#ff4fd8"
+       },
+       {
+        "s": "#f2c09a",
+        "h": "#d06a2a",
+        "a": "#39ff14",
+        "t": "#ff4fd8",
+        "p": "#3f6fb5"
+       },
+       {
+        "s": "#6a432c",
+        "h": "#17110f",
+        "a": "#7ee0ff",
+        "t": "#a8ff5a",
+        "p": "#4a8f5a"
+       },
+       {
+        "s": "#e0a478",
+        "h": "#f0cf6a",
+        "a": "#c76bff",
+        "t": "#ffe14f",
+        "p": "#8a5a3c"
+       }
+      ]
      }
     ]
    }

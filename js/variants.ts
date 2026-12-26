@@ -17,8 +17,8 @@ const RETIRED_ART = new Set([
 ]);
 
 
-export function enumerateVariants(cfg: {SKINS?: Pick<Skin, 'id' | 'body' | 'palette'>[]; COSMETICS?: Partial<Pick<Cosmetics, 'cape'>>; TIERS?: Partial<Tiers>}, ids: string[]) {
-  const { SKINS = [], COSMETICS = {}, TIERS = {} } = cfg;
+export function enumerateVariants(cfg: {SKINS?: Pick<Skin, 'id' | 'body' | 'palette'>[]; COSMETICS?: Partial<Pick<Cosmetics, 'cape'>>; TIERS?: Partial<Tiers>; VILLAGE?: {id: string; palette: Palette | null}[]}, ids: string[]) {
+  const { SKINS = [], COSMETICS = {}, TIERS = {}, VILLAGE = [] } = cfg;
   const known = new Set(ids);
   const out = new Map<string, {key: string; id: string; palette: Palette | null}>();
 
@@ -49,6 +49,9 @@ export function enumerateVariants(cfg: {SKINS?: Pick<Skin, 'id' | 'body' | 'pale
       for (const c of RAINBOW) want('cape', { c, C: c });
     }
   }
+
+  // the village: every villager's clothes, and each town's own trees
+  for (const { id, palette } of VILLAGE) want(id, palette);
 
   return [...out.values()];
 }

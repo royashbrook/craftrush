@@ -160,9 +160,24 @@ export interface Look {
 }
 /** A thing for a house. `size` is its height where a friend is 80 tall. */
 export interface Thing { id: string; name: string; sprite: string; cost: number; size: number; spot?: 'wall' | 'under' }
+/** A town from the street: what grows there, and the roofs its houses wear. */
+export interface Outside {
+  grass: string; grassAlt: string;
+  /** where the usual fence would not show up */
+  fence?: string;
+  roof: { shape: 'gable' | 'flat' | 'steep' | 'round'; colour: string; alt: string };
+  tree: { sprite: string; palette?: Palette };
+}
 /** Town ids are in old saves, so they never change. Their names can. */
-export interface Town { id: string; name: string; look: Look; preset: { item: string; x: number; y: number }[] }
-export interface HouseData { towns: Town[]; things: Thing[]; looks: Look[] }
+export interface Town { id: string; name: string; look: Look; outside: Outside; preset: { item: string; x: number; y: number }[] }
+/** A kind of villager. Kind ids are in old saves too. Each look is a change of clothes, hair and skin. */
+export interface FolkDef { id: string; name: string; sprite: string; looks: Palette[] }
+/** What is the same all along the street. */
+export interface StreetLook {
+  sky: [string, string]; cloud: string; hillFar: string; hill: string; road: string; roadAlt: string; kerb: string; kerbAlt: string;
+  glass: string; glow: string; fence: string; post: string; stone: string; stoneAlt: string; ink: string;
+}
+export interface HouseData { towns: Town[]; things: Thing[]; looks: Look[]; street: StreetLook; folk: FolkDef[] }
 
 declare global {
   /** replaced by vite at build time with major.minor.commits-since-tag */

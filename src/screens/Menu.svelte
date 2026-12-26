@@ -1,6 +1,7 @@
 <!-- The run is the main thing. Each game mode is its own play button; the quest
-  and expedition sit behind them as reasons to run. The house is the smaller
-  third button: a place to spend what a run earns, not another way to earn. -->
+  and expedition sit behind them as reasons to run. The village is the smaller
+  third button: a place to spend what a run earns, not another way to earn. House in
+  the bar below goes straight home. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { save, nav, commit, go, toast } from '../lib/store.svelte.ts';
@@ -91,10 +92,10 @@
     game.startRun();
   }
 
-  function openHouse() {
+  function openVillage() {
     Audio.unlock();
     Audio.sfx('click');
-    go('house');
+    go('village');
     screenChanged();
   }
 
@@ -193,9 +194,9 @@
         <Sprite name="ui_door" class="modeLaunchIcon" scale={4} />
         <span><strong>▶ GATE DASH</strong><small>PICK + GROW</small></span>
       </button>
-      <button class="modeLaunch home" id="btnHouse" onclick={openHouse}>
-        <Sprite name="ui_house" class="modeLaunchIcon" scale={4} />
-        <span><strong>HOUSE</strong></span>
+      <button class="modeLaunch home" id="btnVillage" onclick={openVillage}>
+        <Sprite name="ui_village" class="modeLaunchIcon" scale={4} />
+        <span><strong>VILLAGE</strong></span>
       </button>
     </div>
 
