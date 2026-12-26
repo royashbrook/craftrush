@@ -197,8 +197,8 @@
     const was = tray;
     if (next === 'things') sortCards();
     tray = next; picked = ''; full = false;
-    void focusOn(next ? '#houseTray'
-      : { things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was ?? 'things']);
+    if (next) void focusOn('#houseTray');
+    else if (was) void focusOn({ things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was]);
   }
 
   /** Escape closes the tray. Caught before the game sees it, where it would end a paused run's pause. */
@@ -252,7 +252,7 @@
     Audio.sfx(done ? 'powerup' : 'gate_bad');
   }
   const newFriend = (skin: string) => { const at = here(); callFriend(addFriend(save, house, skin, at.x, at.y)); };
-  const wakeFriend = (i: number) => { const at = here(); callFriend(bringFriendBack(save, house, i, at.x, at.y)); };
+  const wakeFriend = (i: number) => { const at = here(); callFriend(bringFriendBack(save, house, i, at.x, at.y)); void focusOn('.houseCard'); };
 
   function dress(id: string) {
     moved(dressing, dressFriend(save, house, dressing, part, id));

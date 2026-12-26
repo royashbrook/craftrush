@@ -135,18 +135,53 @@ test('a drag the system takes away, or the browser loses, puts the thing back', 
   await expect.poll(async () => (await boxOf(page, 'room_lamp')).y).toBeLessThan(before.decor[2].y);
 });
 
+test('a short drag that ends on an arrow, a cancelled tap and a pen press nothing by accident', async ({ page }) => {
+  const { send } = await openHouse(page);
+  const friend = page.locator('[data-friend="ninja"]');
+  const next = await page.locator('#btnHouseNext').boundingBox();
+  // stand under the next arrow, as high as anything goes, and drag up onto it by less than a finger's width.
+  // the browser still calls that a tap, and sends it a click
+  await page.evaluate((x) => {
+    const room = document.querySelector('.houseRoom'), who = CR.save.world.towns.end.houses[0].people[1];
+    document.querySelector('#houseScene').scrollLeft = 0;
+    who.x = x / room.clientWidth; who.y = 0.1; CR.commit();
+  }, next.x + next.width / 2);
+  await expect.poll(async () => { const b = await friend.boundingBox(); return Math.abs(Math.round(b.x + b.width / 2 - next.x - next.width / 2)); }).toBe(0);
+  const x = next.x + next.width / 2, from = next.y + next.height + 5;
+  await send('touchStart', [[x, from]]);
+  for (let i = 1; i <= 4; i++) await send('touchMove', [[x, from - i * 3]]);
+  await send('touchEnd', []);
+  await page.waitForTimeout(60);
+  await expect(page.locator('#houseName')).toContainText('Moon Town 1');
+
+  await page.evaluate(() => { const who = CR.save.world.towns.end.houses[0].people[1]; who.x = 0.47; who.y = 0.8; CR.commit(); });
+  const at = await show(friend);
+  const before = await stored(page);
+  await send('touchStart', [at]);
+  await send('touchCancel', []);
+  await page.waitForTimeout(60);
+  await expect(page.locator('#houseTray')).toHaveCount(0);
+
+  const cdp = await page.context().newCDPSession(page);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1, pointerType: 'pen' });
+  }
+  await page.waitForTimeout(60);
+  await expect(page.locator('#dressHat')).toBeVisible();
+  expect(await stored(page)).toEqual(before);
+});
+
 test('a finger that leaves the room, or slips just below the floor, leaves the thing in it', async ({ page }) => {
   const { drag } = await openHouse(page);
   const lamp = page.locator('[data-thing="room_lamp"]');
   const scene = await page.locator('#houseScene').boundingBox();
   const floor = scene.y + scene.height;
-  for (const [where, to] of [['above', [195, 2]], ['left', [1, 400]], ['right', [389, 400]], ['4px below the floor', [195, floor + 4]], ['on the bottom bar', [195, 835]]]) {
+  for (const [where, to] of [['above', [195, 2]], ['left', [1, 400]], ['right', [389, 400]], ['4px below the floor', [195, floor + 4]]]) {
     const was = await boxOf(page, 'room_lamp');
     await drag(await show(lamp), to);
     const at = await boxOf(page, 'room_lamp');
     expect(at, where).toBeTruthy();
-    // both of the last two end on the floor, so only the others must differ
-    if (where !== 'on the bottom bar') expect(at, `${where}, it was picked up`).not.toEqual(was);
+    expect(at, `${where}, it was picked up`).not.toEqual(was);
     const [thing, room] = await page.evaluate(() => ['[data-thing="room_lamp"]', '.houseRoom'].map((s) => {
       const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round);
     }));
@@ -161,15 +196,47 @@ test('a finger that leaves the room, or slips just below the floor, leaves the t
   await expect(lamp).toHaveCount(0);
 });
 
-test('held still by the side, a thing brings the room along gently', async ({ page }) => {
+test('held still by a side, a thing brings the room along that way, gently, and the same on every screen', async ({ page }) => {
   const { send } = await openHouse(page);
   const lamp = page.locator('[data-thing="room_lamp"]');
   const at = await show(lamp);
+  // frames come only when this test says so, so a slow machine cannot change the answer
+  await page.evaluate(() => {
+    let now = performance.now(), queue = [];
+    performance.now = () => now;
+    window.requestAnimationFrame = (f) => queue.push(f);
+    window.runSecond = (fps) => {
+      const scene = document.querySelector('#houseScene'), from = scene.scrollLeft;
+      for (let i = 0; i < fps; i++) { now += 1000 / fps; const due = queue; queue = []; for (const f of due) f(now); }
+      return scene.scrollLeft - from;
+    };
+  });
   await send('touchStart', [at]);
-  await send('touchMove', [[365, at[1] - 30]]);
-  const from = await scrolled(page), began = Date.now();
-  await expect.poll(() => scrolled(page)).toBeGreaterThan(from + 20);
-  const speed = (await scrolled(page) - from) / ((Date.now() - began) / 1000);
+  await send('touchMove', [[366, at[1] - 30]]);
+  await expect(page.locator('.houseItem.dragging')).toHaveCount(1);
+  const right = await page.evaluate(() => [60, 120].map((fps) => window.runSecond(fps)));
+  await send('touchMove', [[24, at[1] - 30]]);
+  await expect.poll(async () => (await lamp.boundingBox()).x).toBeLessThan(40);   // the finger has arrived
+  const left = await page.evaluate(() => [60, 120].map((fps) => window.runSecond(fps)));
   await send('touchEnd', []);
-  expect(speed, 'px a second').toBeLessThan(300);
+  for (const px of [...right, ...left.map((n) => -n)]) {
+    expect(px, `right ${right}, left ${left}`).toBeGreaterThan(90);
+    expect(px, `right ${right}, left ${left}`).toBeLessThan(170);
+  }
+});
+
+test('the box needs a clear drop on a wide screen too, and the bottom bar under it counts', async ({ page }) => {
+  const { drag } = await openHouse(page);
+  const lamp = page.locator('[data-thing="room_lamp"]'), bed = page.locator('[data-thing="bed"]');
+  await drag(await show(lamp), [195, 835]);
+  await expect(lamp).toHaveCount(0);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => page.locator('#house').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(844);
+  const side = (await page.locator('#houseSide').boundingBox()).x;
+  await drag(await show(bed), [side + 14, 200]);
+  await expect(page.locator('#houseBox')).toHaveCount(0);
+  await expect(bed).toHaveCount(1);
+  await drag(await show(bed), [side + 50, 200]);
+  await expect(bed).toHaveCount(0);
 });

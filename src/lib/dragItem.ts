@@ -33,6 +33,25 @@ const EDGE = 48, EDGE_SPEED = 260;
 const BOX_EDGE = 26;
 let busy = false; // one finger moves one thing: a second finger must not grab another
 
+/**
+ * A finger that lifts here can change the screen, and the browser still sends its
+ * click afterwards, to whatever is under that spot by then. Swallow that one click.
+ *
+ * Told apart by order, not by waiting: any later tap starts with a pointerdown and
+ * any key with a keydown, and a click from a keyboard or a screen reader has no
+ * pointer behind it. The time limit is only for a browser that sends no click.
+ */
+function swallowClickOf(up: PointerEvent) {
+  const types = ['click', 'pointerdown', 'keydown'];
+  const next = (e: Event) => {
+    for (const t of types) removeEventListener(t, next, true);
+    const click = e as PointerEvent;
+    if (e.type !== 'click' || !click.detail || click.pointerType === '' || e.timeStamp - up.timeStamp > 700) return;
+    e.preventDefault(); e.stopPropagation();
+  };
+  for (const t of types) addEventListener(t, next, true);
+}
+
 export function dragItem(node: HTMLElement, params: DragParams) {
   let p = params;
   let pointer = -1, raf = 0;
@@ -42,12 +61,12 @@ export function dragItem(node: HTMLElement, params: DragParams) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const limbs = { aL: [0, 0], aR: [0, 0], lL: [0, 0], lR: [0, 0] };
 
-  /** Clearly on the box: a finger that slips just over the edge of the room is still in the room. */
+  /** Clearly on the box: a finger that slips just over the edge of the room is still in the room.
+      One that slides on past the box, over the bottom bar, still means the box. */
   const inside = (el: HTMLElement | undefined) => {
     if (!el || !p.scene) return false;
     const r = el.getBoundingClientRect(), room = p.scene.getBoundingClientRect();
-    return nowX >= (room.right <= r.left + 4 ? r.left + BOX_EDGE : r.left) && nowX <= r.right
-      && nowY >= (room.bottom <= r.top + 4 ? r.top + BOX_EDGE : r.top) && nowY <= r.bottom;
+    return room.bottom <= r.top + 4 ? nowY >= r.top + BOX_EDGE : nowX >= r.left + BOX_EDGE && nowY >= r.top;
   };
 
   function follow() {
@@ -141,6 +160,7 @@ export function dragItem(node: HTMLElement, params: DragParams) {
     const { x, y } = at;
     if (moved) p.end();
     if (cancelled) return;
+    swallowClickOf(e);
     if (!moved) { p.tap(); if (!p.pose && !calm) wiggle(); }
     else if (over) p.away();
     else p.drop(x, y);

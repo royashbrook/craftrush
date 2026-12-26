@@ -128,6 +128,15 @@ test('the arrows go one way each, and Escape closes a tray', async ({ page }) =>
   await page.locator('#btnHouseNext').click();
   await expect(page.locator('#houseName')).toContainText('Moon Town 1');
 
+  // with the keyboard too, as often as you like
+  await page.locator('#btnHouseNext').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#houseName')).toContainText('Moon Town 2');
+  await expect(page.locator('#btnHouseNext')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#houseName')).toContainText('Moon Town 3');
+  await expect(page.locator('#houseTray')).toHaveCount(0);
+
   await page.locator('#btnThings').press('Enter');
   await expect(page.locator('#houseTray')).toBeFocused();
   await page.locator('[data-card="bed"]').press('Enter');
@@ -152,6 +161,39 @@ test('a thing can be moved and put away with the keyboard, and friends have name
   expect(now.y).toBeLessThan(was.y);
   await lamp.press('Delete');
   await expect(lamp).toHaveCount(0);
+
+  // the last thing put away is first of all, before others in the box that are listed ahead of it
+  await page.locator('[data-thing="bed"]').press('Delete');
+  await page.locator('#btnThings').click();
+  const cards = () => page.locator('.houseCard').evaluateAll((all) => all.slice(0, 4).map((c) => c.dataset.card));
+  expect(await cards()).toEqual(['bed', 'chest', 'torch', 'room_lamp']);
+  await page.locator('#btnTrayClose').click();
+
+  await page.locator('[data-friend="ninja"]').press('Delete');
+  await page.locator('#btnFriends').click();
+  await page.locator('[data-resting="ninja"]').press('Enter');
+  await expect(page.locator('[data-friend="ninja"]')).toHaveCount(1);
+  await expect(page.locator('.houseCard').first()).toBeFocused();
+});
+
+test('trying again with the house open under the result shows the run', async ({ page }) => {
+  await openHouse(page, JSON.stringify({ level: 2, emeralds: 0, unlocked: ['steve'], tutorialSeen: true }));
+  await page.locator('.navTab[data-tab="play"]').click();
+  await page.locator('#btnPlayGates').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => CR.game.endRun(false));
+  await expect(page.locator('#result')).toBeVisible();
+  await page.locator('.navTab[data-tab="house"]').click();
+  await page.locator('#btnRetry').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#gameCanvas')).toBeVisible();
+  const draws = await page.evaluate(async () => {
+    const draw = CR.game.render; let n = 0;
+    CR.game.render = function () { n++; return draw.call(this); };
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    return n;
+  });
+  expect(draws).toBeGreaterThan(0);
 });
 
 test('from a paused run, the house and its Play button never lose the run', async ({ page }) => {

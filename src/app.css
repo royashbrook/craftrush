@@ -554,7 +554,7 @@
   #houseBar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 6px; }
   .houseSay { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--ink);
     font-size: 14px; font-weight: 900; line-height: 1.2; }
-  #houseShort span { color: var(--gold); }
+  #houseShort { color: var(--gold); }
   #houseBar .houseBtn .icon { width: 28px; height: 28px; }
   #btnTrayClose { margin-left: auto; }
   #houseCards { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
