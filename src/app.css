@@ -118,6 +118,23 @@
     --sign: #8a5a30;
     --sign-line: #4a2e18;
     --tap-glow: rgba(255,255,255,0.18);
+    --pit: #221d31;
+    --pit-wall: radial-gradient(ellipse at bottom, #634153, transparent 75%), repeating-linear-gradient(#352e44 0 22px, #30283d 22px 26px, #292337 26px 48px);
+    --pit-post: repeating-linear-gradient(90deg, #573334 0 4px, #905333 4px 9px, #72432d 9px 13px);
+    --pit-ladder: repeating-linear-gradient(#b47445 0 5px, #56322d 5px 8px, transparent 8px 24px);
+    --pit-beam: #925334;
+    --pit-beam-edge: #bc7850;
+    --pit-beam-shadow: 0 5px #462637;
+    --pit-post-line: #321f29;
+    --pit-ladder-line: #573334;
+    --pit-lantern: #ff9626;
+    --rock: #554e65;
+    --rock-dark: #332d40;
+    --rock-line: #241e30;
+    --rock-bevel: inset 0 5px #776e83, inset 0 -6px #3b3349;
+    --ore-coal: #adb5ce;
+    --ore-copper: #ff9652;
+    --ore-iron: #ecfaff;
   }
   /* the second theme, so the swap is shown rather than asserted: the accent family
      goes magenta, everything else keeps its value, the signature is untouched. */
@@ -235,6 +252,23 @@
     --sign: #2a1452;
     --sign-line: #00f0ff;
     --tap-glow: rgba(0,240,255,0.2);
+    --pit: #221d31;
+    --pit-wall: radial-gradient(ellipse at bottom, #634153, transparent 75%), repeating-linear-gradient(#352e44 0 22px, #30283d 22px 26px, #292337 26px 48px);
+    --pit-post: repeating-linear-gradient(90deg, #573334 0 4px, #905333 4px 9px, #72432d 9px 13px);
+    --pit-ladder: repeating-linear-gradient(#b47445 0 5px, #56322d 5px 8px, transparent 8px 24px);
+    --pit-beam: #925334;
+    --pit-beam-edge: #bc7850;
+    --pit-beam-shadow: 0 5px #462637;
+    --pit-post-line: #321f29;
+    --pit-ladder-line: #573334;
+    --pit-lantern: #ff9626;
+    --rock: #554e65;
+    --rock-dark: #332d40;
+    --rock-line: #241e30;
+    --rock-bevel: inset 0 5px #776e83, inset 0 -6px #3b3349;
+    --ore-coal: #adb5ce;
+    --ore-copper: #ff9652;
+    --ore-iron: #ecfaff;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: var(--surface);

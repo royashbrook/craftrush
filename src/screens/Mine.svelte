@@ -53,7 +53,7 @@
         {#each seam(m) as ore, i}
           <button class="rock {ore.id}" aria-label="Dig {ore.name}, worth {ore.worth} coins" onclick={() => swing(i)}>
             <svg viewBox="0 0 24 18" shape-rendering="crispEdges" aria-hidden="true">
-              <path fill="#332d40" d="M0 8h6v2h4v4H5v2H0zM17 0h2v4h-2v2h-4V4h4zM20 12h4v4h-4z" />
+              <path style="fill:var(--rock-dark)" d="M0 8h6v2h4v4H5v2H0zM17 0h2v4h-2v2h-4V4h4zM20 12h4v4h-4z" />
               <path fill="currentColor" d="M4 4h2V2h5v5H9v2H4zM13 9h2V7h5v6h-2v2h-5zM6 12h4v4H6z"/>
               <path fill="white" opacity=".65" d="M4 4h2V2h5v2H6v2H4zM13 9h2V7h5v2h-5v2h-2zM6 12h4v1H6z"/>
             </svg>
@@ -85,26 +85,26 @@
 </div>
 
 <style>
-  #mine { background: #221d31; padding: 0; container-type: size; }
+  #mine { background: var(--pit); padding: 0; container-type: size; }
   .pit { width: min(100%, 520px); height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: auto; font: 900 15px/1.2 var(--font-ui); color: var(--ink); }
   .readout, .lanterns { display: flex; justify-content: space-between; }
   .readout { padding: 10px 16px; background: var(--surface-raised); }
   .wallet, .label { color: var(--gold); }
   .shaft { flex: 1; min-height: 200px; position: relative; display: flex; flex-direction: column; align-items: center;
-    background: radial-gradient(ellipse at bottom, #634153, transparent 75%), repeating-linear-gradient(#352e44 0 22px, #30283d 22px 26px, #292337 26px 48px) 0 var(--drop); }
+    background: var(--pit-wall); background-position: 0 0, 0 var(--drop); }
   .shaft::before, .shaft::after { content:''; position: absolute; inset: 0 auto 0 3%; width: 5%;
-    background: repeating-linear-gradient(90deg,#573334 0 4px,#905333 4px 9px,#72432d 9px 13px); border-inline: 3px solid #321f29; }
+    background: var(--pit-post); border-inline: 3px solid var(--pit-post-line); }
   .shaft::after { left: auto; right: 3%; }
-  .beam { height: 18px; width: 100%; background: #925334; border-block: 4px solid #bc7850; box-shadow: 0 5px #462637; z-index: 1; }
+  .beam { height: 18px; width: 100%; background: var(--pit-beam); border-block: 4px solid var(--pit-beam-edge); box-shadow: var(--pit-beam-shadow); z-index: 1; }
   .lanterns { position: absolute; top: 30px; width: 78%; pointer-events: none; }
-  .lanterns :global(canvas) { filter: drop-shadow(0 0 10px #ff9626); }
+  .lanterns :global(canvas) { filter: drop-shadow(0 0 10px var(--pit-lantern)); }
   .call { text-align: center; margin: auto; max-width: 64%; font-size: clamp(13px, 4cqw, 19px); }
   .call strong { display: block; color: var(--gold); }
   @container (min-height: 500px) {
     .lanterns { top: 15%; }
     .lanterns :global(canvas) { width: 36px; height: 36px; }
-    .shaft::before { width: 9%; border: 5px solid #573334; border-block: none;
-      background: repeating-linear-gradient(#b47445 0 5px, #56322d 5px 8px, transparent 8px 24px) 0 var(--drop); }
+    .shaft::before { width: 9%; border: 5px solid var(--pit-ladder-line); border-block: none;
+      background: var(--pit-ladder); background-position: 0 var(--drop); }
   }
   .tunnel { position: relative; width: 100%; display: flex; z-index: 1; margin-top: clamp(52px, 14cqh, 90px); }
   .miner { position: absolute; bottom: 100%; pointer-events: none; transform: translateX(-50%); transition: left .16s; }
@@ -113,11 +113,11 @@
   .swing :global(canvas:last-child) { position: absolute; top: 35%; left: 75%; width: 56%; height: auto; }
   @keyframes dig { from { transform: translateY(-15px) rotate(-15deg); } 60% { transform: rotate(12deg); } }
   @media (prefers-reduced-motion: reduce) { .swing { animation: none; } .miner { transition: none; } .shaft { --drop: 0px !important; } }
-  .rock { width: 33.333%; border: 2px solid #241e30; background: #554e65; box-shadow: inset 0 5px #776e83, inset 0 -6px #3b3349; padding: 6px 0 10px; cursor: pointer; color: #adb5ce; }
-  .rock.copper { color: #ff9652; }
-  .rock.iron { color: #ecfaff; }
+  .rock { width: 33.333%; border: 2px solid var(--rock-line); background: var(--rock); box-shadow: var(--rock-bevel); padding: 6px 0 10px; cursor: pointer; color: var(--ore-coal); }
+  .rock.copper { color: var(--ore-copper); }
+  .rock.iron { color: var(--ore-iron); }
   .rock svg { display: block; width: 100%; height: clamp(32px, 10cqh, 104px); }
-  .rock span { color: white; font: 900 13px var(--font-ui); text-shadow: var(--text-shadow-1); }
+  .rock span { color: var(--ink); font: 900 13px var(--font-ui); text-shadow: var(--text-shadow-1); }
   .rock:active { background: var(--sign); }
   .tools { display: grid; grid-template-columns: repeat(2, 1fr); align-content: center; gap: 5px; padding: 8px; background: var(--surface-raised); }
   .tool, .label, #sellOre:has(+ .label) { grid-column: 1/-1; }
