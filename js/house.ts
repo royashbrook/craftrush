@@ -18,6 +18,7 @@ import type { Look, Save, Thing, Town } from '../types/craftrush.d.ts';
 import { COSMETICS, SKINS } from './config.ts';
 import { record } from './pwa-safety.ts';
 import { THEME } from './theme.ts';
+import { FINDS } from './mine.ts';
 
 type Rec = Record<string, unknown>;
 export type Part = 'skin' | 'hat' | 'cape';
@@ -55,7 +56,7 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 /** Four places is finer than a pixel and keeps the save small. */
 const spot = (n: number) => Number.isFinite(n) ? Math.round(clamp01(n) * 1e4) / 1e4 : 0.5;
 const townById = (id: string) => TOWNS.find((t) => t.id === id);
-export const thingById = (id: string) => THINGS.find((t) => t.id === id) ?? null;
+export const thingById = (id: string) => THINGS.find((t) => t.id === id) ?? FINDS.find((t) => t.id === id) ?? null;
 
 // ---------- which houses there are ----------
 
@@ -186,10 +187,10 @@ export function inBox(save: Save, item: string) {
   return typeof n === 'number' && n >= 1 ? Math.floor(n) : 0;
 }
 
-/** Things in the box that this version has no drawing for. */
+/** Things in the box that are not on the emerald shelf, including old unknown items. */
 export function strangeThings(save: Save) {
   return Object.keys(record(save.decorOwned) ? save.decorOwned : {})
-    .filter((id) => !thingById(id) && inBox(save, id) > 0);
+    .filter((id) => !THINGS.some((t) => t.id === id) && inBox(save, id) > 0);
 }
 
 /** The looks a house can wear: its town's own, which is free there, then the ones for sale. */
@@ -280,7 +281,7 @@ export function placeThing(save: Save, ref: HouseRef, item: string, x: number, y
 }
 
 export function buyThing(save: Save, ref: HouseRef, item: string, x: number, y: number): Bought {
-  const def = thingById(item);
+  const def = THINGS.find((t) => t.id === item);
   if (!def) return 'no';
   if (houseFull(save, ref, 'things')) return 'full';
   if (save.emeralds < def.cost) return 'poor';

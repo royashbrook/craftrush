@@ -517,7 +517,7 @@
   #stage.inHouse { background: var(--surface); }
   #stage.inHouse #gameCanvas { visibility: hidden; }   /* it is not drawn while the house or the street is open */
   /* a waiting update gets a strip of its own, or it would lie over the house arrows */
-  #stage.inHouse:has(#updateBanner) :is(#house, #village) { padding-top: 64px; }
+  #stage.inHouse:has(#updateBanner) :is(#house, #village, #mine) { padding-top: 64px; }
   #stage.inHouse #updateBanner { top: calc(var(--bar-top) + 2px); }
   #houseView { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; }
   /* isolated, so nothing standing in the room can stack over the arrows above it */
@@ -623,7 +623,9 @@
   .townPeople .icon { width: 20px; height: 20px; }
   .townStep { position: absolute; top: 6px; left: 6px; z-index: 7; }
   .townStep.next { left: auto; right: 6px; }
-  #stage.inHouse:has(#updateBanner) .townStep { top: 70px; }
+  #btnMine { position: absolute; right: 6px; top: 6px; z-index: 7; background: var(--sign); }
+  #btnMine.far { right: 60px; }
+  #stage.inHouse:has(#updateBanner) :is(.townStep, #btnMine) { top: 70px; }
   #plotBar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 8; width: min(420px, calc(100% - 12px));
     display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border: 3px solid var(--line); background: var(--surface-raised); box-shadow: var(--shadow-pop); }
   #plotShort { color: var(--gold); }

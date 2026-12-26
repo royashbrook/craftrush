@@ -37,7 +37,7 @@
   let refit = () => {};
   // The village and the house cover the whole stage, so nothing of the run is seen
   // or drawn behind them. A run that is going always wins.
-  const inHouse = $derived((nav.screen === 'house' || nav.screen === 'village') && (!nav.playing || nav.paused));
+  const inHouse = $derived((nav.screen === 'house' || nav.screen === 'village' || nav.screen === 'mine') && (!nav.playing || nav.paused));
   $effect(() => { void inHouse; refit(); });
 
   function pauseGame(force?: boolean) {
