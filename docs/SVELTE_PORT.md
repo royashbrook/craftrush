@@ -61,10 +61,11 @@ logic, not the shape.
 
 ## Canvas screens
 
-The mine, the world map and the playroom each own a `<canvas>` and drive an
-existing class (`MineWorld`, `TownScene`) or their own pointer maths. Those port
-across unchanged: bind the canvas, set it up in `$effect`, and keep the
-animation loop. Do not try to make the canvas contents reactive.
+The mine and the world map each owned a `<canvas>` and drove an existing class
+(`MineWorld`, `TownScene`); both are gone, and the pattern below is what they left.
+Bind the canvas, set it up in `$effect`, and keep the animation loop. Do not try to
+make the canvas contents reactive. The house (`src/screens/House.svelte`) paints
+only its backdrop this way; what stands in the room are ordinary nodes.
 
 ```svelte
 let canvas = $state(null);
@@ -116,8 +117,9 @@ that reference never looks like a change, so the HUD rendered once and froze.
 `main.js` copies it.
 
 **Do not call a function that mutates the save from inside `$derived`.**
-`migrateWorld()` writes `save.world`, so deriving from it wrote the state it read
-and Svelte looped until it gave up. It runs once, in the store.
+`migrateWorld()` wrote `save.world`, so deriving from it wrote the state it read
+and Svelte looped until it gave up. It is gone; `js/house.ts` keeps its reads and
+its writes apart for this reason.
 
 **Objects nothing renders from should not be `$state`.** `MineWorld` and
 `TownScene` are created inside an `$effect`; making them reactive meant the

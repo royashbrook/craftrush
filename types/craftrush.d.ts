@@ -1,4 +1,5 @@
-// Public engine, content and save contracts. Retired save payloads stay opaque.
+// Public engine, content and save contracts. The old village fields (`home`,
+// `mine`, `world`) stay loosely typed: js/house.ts reads them with care.
 
 /** A single pixel-art sprite as the art manifest describes it. */
 export interface SpriteMeta {
@@ -149,7 +150,19 @@ export interface Theme {
   campaign: { resources: Record<string, { label: string; icon?: string }>; chapters: Chapter[] };
   tiers: Tiers;
   expeditions: Expedition[];
+  house: HouseData;
 }
+
+/** What a room is painted with. */
+export interface Look {
+  id: string; name: string; cost?: number; pattern: 'planks' | 'bricks' | 'tiles';
+  wall: string; wallAlt: string; trim: string; floor: string; floorAlt: string;
+}
+/** A thing for a house. `size` is its height where a friend is 80 tall. */
+export interface Thing { id: string; name: string; sprite: string; cost: number; size: number; spot?: 'wall' | 'under' }
+/** Town ids are in old saves, so they never change. Their names can. */
+export interface Town { id: string; name: string; look: Look; preset: { item: string; x: number; y: number }[] }
+export interface HouseData { towns: Town[]; things: Thing[]; looks: Look[] }
 
 declare global {
   /** replaced by vite at build time with major.minor.commits-since-tag */

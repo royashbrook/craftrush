@@ -18,10 +18,18 @@ most important fact about it. Two consequences:
 
 The current deployed identity is served at `/release.json` after the house-spec
 migration; the release issue [#139](https://github.com/royashbrook/craftrush/issues/139)
-holds the exact receipt. The historical v1.10 core reset retired the town,
+holds the exact receipt. The v1.8 core reset
+([#104](https://github.com/royashbrook/craftrush/issues/104)) retired the town,
 houses, playroom, village, mine, and idle emeralds without rewriting their old
 save fields. Bow Blitz and Gate Dash are direct play buttons, with no separate
 mode-selection step. `main` is the deployed branch.
+
+**The houses came back** in [#150](https://github.com/royashbrook/craftrush/issues/150),
+because players kept asking for them. The reset's goal still holds: the run is the
+product. So the house is one screen, one tap away, and a place to spend run
+emeralds. It earns nothing. The world map, the mine, hiring and idle income stay
+out. Old villagers are still in the save, and the house says they are on their
+way back; what they will do is not decided yet.
 
 ## The standalone deploy and old-address handoff
 
@@ -78,7 +86,8 @@ alternate theme.
 js/            the engine. Canvas only, touches no DOM but the one canvas.
                game, render, levelgen, encounters, combat, boss, crowd,
                config (rules + save schema), theme,
-               assets, atlaskey, variants
+               assets, atlaskey, variants. house is the one module here the
+               run never touches: every read and write of the houses in a save
 src/           the SvelteKit app. One route, one screen stack, no URLs.
   routes/+page.svelte   boots the game, owns the stage and canvas
   App.svelte            top bar, bottom nav, the screen stack
@@ -139,6 +148,17 @@ frozen HUD came from getting this wrong. `hudState()` reuses one object per fram
 on purpose, so assigning it to `$state` never looks like a change. The retired
 world migration also proved why a derived read must not mutate the save. See
 `docs/SVELTE_PORT.md` for the historical scars.
+
+**Old houses are read, never repaired.** Saves hold a village in two shapes, some
+of them damaged, some with things this version has never heard of. The old
+`migrateWorld()` rebuilt and deleted records on every load. `js/house.ts` does the
+opposite: looking writes nothing, a change writes only the thing that changed, and
+anything unknown gets a stand-in on screen and keeps its stored value.
+`tests/fixtures/house-saves.mjs` holds a save of every kind, and
+`tests/house.test.mjs` compares them byte for byte. Add a fixture before you change
+how any of it is stored. A house record with no `style` or a hole in a list has
+never passed the save schema: the whole save is refused, kept as it is, and sent to
+the rescue page. That is unchanged.
 
 **Do not rename the service worker** without leaving a tombstone at the old path.
 `static/sw.js` is one: a registration whose script 404s can leave an old worker
@@ -206,8 +226,9 @@ About-page version while keeping the menu as the canonical release display
 (#89). v1.7.1 made the old iPhone handoff explicitly recoverable and restored
 the always-visible menu wallet (#98, #99, royashbrook/royashbrook.com#9).
 v1.7.2 kept semantic version stamping valid after patch release tags (#102).
-v1.8 makes the runner the whole product: only Play and Shop remain
-in primary navigation, old side-system data stays opaque and transferable, Bow
+v1.8 made the runner the whole product: only Play and Shop remained
+in primary navigation (the house joined them again in #150), old side-system data
+stays transferable, Bow
 Blitz requires intentional fire outside CALM, crowd gains have stronger impact,
 and every standard boss has at least three damage stages. v1.9 completes #112,
 #113, and #114: five deterministic player cohorts now gate the release, gate

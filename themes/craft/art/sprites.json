@@ -1335,20 +1335,6 @@
    "w": "#ffdf8a"
   }
  },
- "crafting_table": {
-  "w": 12,
-  "h": 12,
-  "frames": 1,
-  "anchor": "bottom",
-  "palette": {
-   "h": "#dba14e",
-   "b": "#c2893c",
-   "B": "#9e6c2f",
-   "d": "#6e4824",
-   "g": "#3f2712",
-   "k": "#2a1b0d"
-  }
- },
  "torch": {
   "w": 6,
   "h": 14,
@@ -1847,6 +1833,58 @@
    "p": "#f4a3bc",
    "h": "#ffd0de",
    "s": "#d1738f"
+  }
+ },
+ "workbench": {
+  "w": 16,
+  "h": 13,
+  "frames": 1,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#2f1d12",
+   "w": "#e2b06a",
+   "W": "#b9803f",
+   "d": "#7d4f28",
+   "y": "#ffd257",
+   "r": "#d8453a",
+   "g": "#cfd6df",
+   "G": "#8792a1"
+  }
+ },
+ "room_mystery": {
+  "w": 12,
+  "h": 12,
+  "frames": 1,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#2a1c44",
+   "p": "#8a63d2",
+   "P": "#6343a3",
+   "w": "#ffffff",
+   "y": "#ffd257"
+  }
+ },
+ "ui_close": {
+  "w": 11,
+  "h": 11,
+  "frames": 1,
+  "anchor": "center",
+  "palette": {
+   "k": "#232a36",
+   "w": "#f5f7fb"
+  }
+ },
+ "ui_box": {
+  "w": 13,
+  "h": 12,
+  "frames": 1,
+  "anchor": "center",
+  "palette": {
+   "k": "#33200f",
+   "b": "#e0b071",
+   "B": "#b9803f",
+   "t": "#f3dfb4",
+   "g": "#7dff5a"
   }
  }
 }

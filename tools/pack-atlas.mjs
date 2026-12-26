@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodePNG, decodePNG } from './png.mjs';
-import { enumerateVariants } from '../js/variants.js';
+import { enumerateVariants } from '../js/variants.ts';
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -27,12 +27,12 @@ const arg = (flag, fallback) => {
 };
 // the theme says where its drawings and its atlas belong; a theme that only
 // recolours can borrow another theme's art and still build its own atlas
-const { THEME_ART, THEME_ATLAS } = await import('../js/theme.js');   // resolves under public/themes
+const { THEME_ART, THEME_ATLAS } = await import('../js/theme.ts');  // resolves under public/themes
 const ART = arg('--art', fileURLToPath(THEME_ART));
 const OUT = arg('--out', fileURLToPath(THEME_ATLAS));
 
 const meta = JSON.parse(readFileSync(`${ART}/sprites.json`, 'utf8'));
-const { SKINS, COSMETICS, TIERS } = await import('../js/config.js');
+const { SKINS, COSMETICS, TIERS } = await import('../js/config.ts');
 
 const rgb = (hex) => {
   const v = parseInt(hex.slice(1), 16);

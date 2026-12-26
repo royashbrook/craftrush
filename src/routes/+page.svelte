@@ -34,6 +34,10 @@
   let applyWaitingUpdate = $state(() => {});
   let checkForUpdate = $state(() => {});
 
+  let refit = () => {};
+  const inHouse = $derived(nav.screen === 'house');
+  $effect(() => { void inHouse; refit(); });
+
   function pauseGame(force?: boolean) {
     if (!game) return;
     const open = force ?? !nav.paused;
@@ -120,8 +124,11 @@
         const vw = vv ? vv.width : window.innerWidth;
         const vh = vv ? vv.height : window.innerHeight;
         const phone = vw / vh <= 0.68;
-        surface.classList.toggle('fullscreen', phone);
-        if (phone) {
+        // The house is a wide room, so it gets the whole screen whichever way it
+        // is turned. The run keeps its portrait column and its own resolution.
+        const wide = nav.screen === 'house';
+        surface.classList.toggle('fullscreen', phone || wide);
+        if (phone || wide) {
           // CSS (100dvh) owns the size here. Pinning to the visual viewport was
           // wrong in an installed PWA: it reports the area INSIDE the safe areas,
           // so the stage stopped short of the bottom and left a band under the nav.
@@ -130,11 +137,13 @@
           surface.style.width = `${Math.round(vh * 0.58)}px`;
           surface.style.height = `${vh}px`;
         }
+        if (wide) return; // the canvas is hidden behind the room; leaving refits it
         const r = surface.getBoundingClientRect();
         const resH = Math.min(1000, Math.round(RES_W * (r.height / Math.max(1, r.width))));
         g.resize(RES_W, resH);
       }
       fit();
+      refit = fit;
       window.addEventListener('resize', fit);
       window.addEventListener('orientationchange', fit);
       window.visualViewport?.addEventListener('resize', fit);
@@ -166,6 +175,7 @@
       // SvelteKit, so that rule lives in one visible place.
       stop = () => {
         cancelAnimationFrame(raf);
+        refit = () => {};
         g.destroy();
         Audio.stopMusic();
         stopHistory();

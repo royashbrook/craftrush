@@ -1,6 +1,6 @@
-<!-- The runner is the product. Each game mode is its own play button; the quest
-  and expedition sit behind them as reasons to run, never destinations that
-  compete with them. -->
+<!-- The run is the main thing. Each game mode is its own play button; the quest
+  and expedition sit behind them as reasons to run. The house is the smaller
+  third button: a place to spend what a run earns, not another way to earn. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { save, nav, commit, go, toast } from '../lib/store.svelte.ts';
@@ -88,6 +88,12 @@
     commit();
     nav.playing = true;
     game.startRun();
+  }
+
+  function openHouse() {
+    Audio.unlock();
+    Audio.sfx('click');
+    go('house');
   }
 
   function startExpedition() {
@@ -184,6 +190,10 @@
       <button class="modeLaunch gates" id="btnPlayGates" onclick={() => start('gates')}>
         <Sprite name="ui_door" class="modeLaunchIcon" scale={4} />
         <span><strong>▶ GATE DASH</strong><small>PICK + GROW</small></span>
+      </button>
+      <button class="modeLaunch home" id="btnHouse" onclick={openHouse}>
+        <Sprite name="ui_house" class="modeLaunchIcon" scale={4} />
+        <span><strong>HOUSE</strong></span>
       </button>
     </div>
 

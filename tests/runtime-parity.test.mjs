@@ -42,6 +42,16 @@ test('type erasure preserves the pinned engine executable syntax', () => {
         for (let i = 0; i < count; i++) {`)
         .replace(pickup, "this.pickups.push({ kind: 'emerald', quantity: each + (i === count - 1 ? remainder : 0), x:");
     }
+    // The house came back, so its art is packed again. That is the whole delta:
+    // which drawings go in the atlas, and nothing a run reads differently.
+    if (name === 'variants') {
+      const retired = /const RETIRED_ART = new Set\(\[[^\]]*\]\);/;
+      const boots = "for (const unit of (TIERS.units || [])) want('runner_back', { ...skin.palette, b: unit.boots });";
+      assert.equal(old.split(retired).length, 2);
+      assert.equal(old.split(boots).length, 2);
+      old = old.replace(retired, "const RETIRED_ART = new Set(['head_villager', 'villager_body', 'ui_lock',]);")
+        .replace(boots, `${boots}\n    for (const part of ['pm_torso', 'pm_arm', 'pm_leg']) want(part, skin.palette);`);
+    }
     const current = readFileSync(new URL(`../js/${name}.ts`, import.meta.url), 'utf8');
     assert.deepEqual(executable(current), executable(old), name);
   }

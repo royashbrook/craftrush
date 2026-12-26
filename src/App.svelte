@@ -20,6 +20,7 @@
 
   import Menu from './screens/Menu.svelte';
   import Shop from './screens/Shop.svelte';
+  import House from './screens/House.svelte';
   import More from './screens/More.svelte';
   import About from './screens/About.svelte';
   import Help from './screens/Help.svelte';
@@ -47,6 +48,7 @@
   const TABS: { tab: string; screen: Screen; icon: string; label: string }[] = [
     { tab: 'play',  screen: 'menu',  icon: 'ui_play',    label: 'Play' },
     { tab: 'shop',  screen: 'shop',  icon: 'ui_person',  label: 'Shop' },
+    { tab: 'house', screen: 'house', icon: 'ui_house',   label: 'House' },
     { tab: 'settings', screen: 'more', icon: 'ui_gear', label: 'Settings' },
   ];
 
@@ -78,6 +80,7 @@
 <main id="screens" class:hidden={immersive}>
   {#if nav.screen === 'menu'}<Menu {game} />
   {:else if nav.screen === 'shop'}<Shop {game} />
+  {:else if nav.screen === 'house'}<House />
   {:else if nav.screen === 'more'}<More {game} />
   {:else if nav.screen === 'about'}<About />
   {:else if nav.screen === 'help'}<Help />
