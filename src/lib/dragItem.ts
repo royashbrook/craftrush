@@ -11,7 +11,7 @@ export interface DragParams {
   y: number;
   /** the scrolling view of the room */
   scene: HTMLElement | undefined;
-  /** the last thing that is over the box, or null while it is not shown */
+  /** the box to put things away in, while it is shown */
   box: () => HTMLElement | undefined;
   /** keep feet inside the room */
   fit: (x: number, y: number) => { x: number; y: number };
@@ -25,22 +25,29 @@ export interface DragParams {
   pose?: (pose: Pose | null) => void;
 }
 
-const EDGE = 48, SLOP = 6;
+/** A small finger wobbles about this far in what it means as a tap. */
+const SLOP = 11;
+/** How near the side the room starts to scroll, and how fast at the very side, in px a second. */
+const EDGE = 48, EDGE_SPEED = 260;
+/** How far past the floor a finger has to be before it means the box. */
+const BOX_EDGE = 26;
 let busy = false; // one finger moves one thing: a second finger must not grab another
 
 export function dragItem(node: HTMLElement, params: DragParams) {
   let p = params;
   let pointer = -1, raf = 0;
   let startX = 0, startY = 0, grabX = 0, grabY = 0, lastX = 0, nowX = 0, nowY = 0;
-  let moved = false, over = false, speed = 0;
+  let moved = false, over = false, speed = 0, lastTick = 0, owed = 0;
   let at = { x: 0, y: 0 };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const limbs = { aL: [0, 0], aR: [0, 0], lL: [0, 0], lR: [0, 0] };
 
+  /** Clearly on the box: a finger that slips just over the edge of the room is still in the room. */
   const inside = (el: HTMLElement | undefined) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    return nowX >= r.left && nowX <= r.right && nowY >= r.top && nowY <= r.bottom;
+    if (!el || !p.scene) return false;
+    const r = el.getBoundingClientRect(), room = p.scene.getBoundingClientRect();
+    return nowX >= (room.right <= r.left + 4 ? r.left + BOX_EDGE : r.left) && nowX <= r.right
+      && nowY >= (room.bottom <= r.top + 4 ? r.top + BOX_EDGE : r.top) && nowY <= r.bottom;
   };
 
   function follow() {
@@ -69,14 +76,25 @@ export function dragItem(node: HTMLElement, params: DragParams) {
     return still;
   }
 
-  function tick() {
+  /** Near a side the room comes along, faster the nearer it is. By time, so every screen is alike. */
+  function pushRoom(now: number) {
+    const ms = Math.min(50, now - lastTick);
+    lastTick = now;
+    if (over || !p.scene) return;
+    const r = p.scene.getBoundingClientRect();
+    const near = Math.max(-1, Math.min(1, Math.max(0, nowX - r.right + EDGE) / EDGE - Math.max(0, r.left + EDGE - nowX) / EDGE));
+    owed = near ? owed + near * EDGE_SPEED * ms / 1000 : 0;
+    const whole = Math.trunc(owed);
+    if (!whole) return;
+    owed -= whole;
+    p.scene.scrollLeft += whole;
+    follow();
+  }
+
+  function tick(now: number) {
     raf = 0;
     const held = pointer >= 0;
-    if (held && moved && p.scene) {
-      const r = p.scene.getBoundingClientRect();
-      const push = nowX > r.right - EDGE ? 1 : nowX < r.left + EDGE ? -1 : 0;
-      if (push && !over) { p.scene.scrollLeft += push * 7; follow(); }
-    }
+    if (held && moved) pushRoom(now);
     const still = p.pose && !calm ? swing() : true;
     if (held || !still) raf = requestAnimationFrame(tick);
     else p.pose?.(null);
@@ -101,11 +119,17 @@ export function dragItem(node: HTMLElement, params: DragParams) {
       moved = true;
       node.classList.add('dragging');
       p.start();
+      lastTick = performance.now(); owed = 0;
       if (!raf) raf = requestAnimationFrame(tick);
     }
     speed += (nowX - lastX - speed) * 0.6;
     lastX = nowX;
     follow();
+  }
+
+  /** A tap on a thing rocks it, to show that it is loose and can be moved. */
+  function wiggle() {
+    node.firstElementChild?.animate({ rotate: ['0deg', '-7deg', '6deg', '-3deg', '0deg'] }, { duration: 380, easing: 'ease-out' });
   }
 
   function finish(e: PointerEvent, cancelled: boolean) {
@@ -117,7 +141,7 @@ export function dragItem(node: HTMLElement, params: DragParams) {
     const { x, y } = at;
     if (moved) p.end();
     if (cancelled) return;
-    if (!moved) p.tap();
+    if (!moved) { p.tap(); if (!p.pose && !calm) wiggle(); }
     else if (over) p.away();
     else p.drop(x, y);
   }
@@ -128,6 +152,8 @@ export function dragItem(node: HTMLElement, params: DragParams) {
   node.addEventListener('pointermove', move);
   node.addEventListener('pointerup', up);
   node.addEventListener('pointercancel', cancel);
+  // comes after every up and cancel, when it does nothing. Alone, it is a finger the browser lost
+  node.addEventListener('lostpointercapture', cancel);
   return {
     update(next: DragParams) { p = next; },
     destroy() {
@@ -137,6 +163,7 @@ export function dragItem(node: HTMLElement, params: DragParams) {
       node.removeEventListener('pointermove', move);
       node.removeEventListener('pointerup', up);
       node.removeEventListener('pointercancel', cancel);
+      node.removeEventListener('lostpointercapture', cancel);
     },
   };
 }

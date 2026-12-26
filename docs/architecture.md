@@ -63,7 +63,10 @@ save. There is no migration. A town's id never changes, even when its name does.
   the 1 MiB a save may be. A fuller old house still shows everything.
 - The room scrolls with the browser's own sideways scrolling. The house is the one
   screen that takes the whole window; the run keeps its portrait column and its
-  canvas size.
+  canvas size. The run's canvas is hidden and not drawn while the house is open,
+  and is drawn again before the first frame after leaving it.
+- Fingers have their own tests, `tests/e2e/house.touch.spec.mjs`. They send real
+  touches, which only Chromium allows, so WebKit covers taps and mouse drags.
 
 ## preservation and deliberate changes
 

@@ -37,9 +37,9 @@ function openEveryHouse(save) {
   return houses;
 }
 
-for (const [name, { save: old, houses: count, first }] of Object.entries(OPENS)) {
+for (const [name, { save: old, houses: count, first, raw = JSON.stringify(old) }] of Object.entries(OPENS)) {
   test(`old save, ${name}: opening every house changes nothing`, () => {
-    const save = device(JSON.stringify(old));
+    const save = device(raw);
     assert.equal(getSaveStatus(), 'saved', 'the game accepts it');
     const before = JSON.stringify(save);
     assert.equal(openEveryHouse(save).length, count, 'every house is there');
@@ -49,7 +49,7 @@ for (const [name, { save: old, houses: count, first }] of Object.entries(OPENS))
   });
 
   test(`old save, ${name}: one change, saved, reloaded, exported and imported, and the rest is byte for byte the same`, async () => {
-    const save = device(JSON.stringify(old));
+    const save = device(raw);
     const house = H.currentHouse(save);
     H.moveThing(save, house, 0, 0.5, 0.75);
     assert.equal(persistSave(save), true);
@@ -111,10 +111,10 @@ test('a new player has one free furnished house, and it is stored when they firs
 test('houses keep their old ids and get names of our own', () => {
   const save = device(JSON.stringify(OPENS['all eight towns, every house full'].save));
   const names = H.listHouses(save).filter((h) => h.index === 0).map((h) => h.name);
-  assert.deepEqual(names, ['Plains Village 1', 'Cherry Grove 1', 'Desert Town 1', 'Snowy City 1', 'Savanna Camp 1',
-    'Mushroom Isle 1', 'Moon Town 1', 'Ember Town 1']);
+  assert.deepEqual(names, ['Sunny Village 1', 'Blossom Town 1', 'Desert Town 1', 'Snowy City 1', 'Savanna Camp 1',
+    'Toadstool Town 1', 'Moon Town 1', 'Ember Town 1']);
   assert.equal(H.currentHouse(save).key, 'end/0', 'it opens in the house they were last in');
-  assert.ok(!/end city|bastion|purpur|blackstone|crafting/i.test(JSON.stringify([H.TOWNS, H.THINGS, H.LOOKS]
+  assert.ok(!/end city|bastion|purpur|blackstone|crafting|cherry|plains village|mushroom/i.test(JSON.stringify([H.TOWNS, H.THINGS, H.LOOKS]
     .flat().map((x) => [x.name, x.look?.name]))));
   assert.equal(H.thingById('crafting_table').name, 'Workbench');
 });
@@ -196,6 +196,65 @@ test('a thing the box cannot count stays in the room', () => {
   save.decorOwned.bed = 1e300;
   assert.equal(H.putThingAway(save, house, 0), false);
   assert.equal(H.thingsIn(save, house).length, 5);
+});
+
+test('a thing taken out of the box is in the room, and the box has one less', () => {
+  const save = device(JSON.stringify(OPENS['one full town'].save));
+  const house = H.currentHouse(save);
+  const before = H.thingsIn(save, house);
+  assert.equal(H.placeThing(save, house, 'cake', 0.25, 0.875), true);
+  const after = H.thingsIn(save, house);
+  assert.deepEqual(after.slice(0, -1), before, 'the rest stays');
+  assert.deepEqual([after.at(-1).item, after.at(-1).x, after.at(-1).y], ['cake', 0.25, 0.875]);
+  assert.equal(save.decorOwned.cake, 1);
+});
+
+test('storing a town\'s first house keeps everything the town already held', () => {
+  const save = device(JSON.stringify(OPENS['things from another version, gaps and odd numbers'].save));
+  const town = { unlocked: true, villagers: { farmer: 3, wizard: 1 }, sign: 'mind the cactus' };
+  save.world.towns.desert = clone(town);
+  const desert = H.listHouses(save).find((h) => h.key === 'desert/0');
+  H.moveThing(save, desert, 0, 0.5, 0.75);
+  const { houses, ...rest } = clone(save.world.towns.desert);
+  assert.equal(houses.length, 1);
+  assert.deepEqual(rest, town);
+});
+
+test('a resting friend keeps what this version does not know about them', () => {
+  const save = device(JSON.stringify(OPENS['things from another version, gaps and odd numbers'].save));
+  const [house, , snowy] = H.listHouses(save);
+  const friend = save.world.towns.plains.houses[0].people[0];
+  friend.nickname = 'Bo'; friend.likes = ['cake', { colour: 'red' }];
+  const was = clone(friend);
+  assert.equal(H.putFriendAway(save, house, 0), true);
+  assert.deepEqual(clone(save.friendsAway), [was]);
+  assert.equal(H.bringFriendBack(save, snowy, 0, 0.5, 0.75), true);
+  assert.deepEqual(clone(save.world.towns.snowy.houses[0].people[0]), { ...was, x: 0.5, y: 0.75 });
+});
+
+test('a list of resting friends this version cannot read is left alone, and the friend stays', () => {
+  for (const odd of [{ later: 'version' }, 'later', 7, null]) {
+    const save = device(JSON.stringify({ ...OPENS['one full town'].save, friendsAway: odd }));
+    const house = H.currentHouse(save);
+    assert.equal(H.putFriendAway(save, house, 0), false);
+    assert.deepEqual(clone(save.friendsAway), odd);
+    assert.equal(H.friendsIn(save, house).length, 1);
+    assert.deepEqual(H.friendsAway(save), []);
+  }
+});
+
+test('a place that is not a number is never stored', () => {
+  const save = device(JSON.stringify(OPENS['one full town'].save));
+  const house = H.currentHouse(save);
+  for (const n of [NaN, Infinity, -Infinity]) {
+    H.moveThing(save, house, 0, n, n);
+    H.moveFriend(save, house, 0, n, n);
+    H.addFriend(save, house, 'steve', n, n);
+    H.placeThing(save, house, 'cake', n, n);
+    const text = JSON.stringify(save.world);
+    assert.ok(!text.includes('"x":null') && !text.includes('"y":null'), `${n}`);
+    assert.equal(saveSchemaError(JSON.parse(JSON.stringify(save))), '');
+  }
 });
 
 test('friends come from skins they own, get dressed in what they own, and rest without losing it', () => {

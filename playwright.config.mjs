@@ -37,7 +37,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 5'] } },
-    { name: 'safari', use: { ...devices['Desktop Safari'] } },
-    { name: 'iphone', use: { ...devices['iPhone 13'] } },
+    // Only Chromium can be sent real finger drags, so *.touch.spec runs there alone.
+    { name: 'safari', testIgnore: '**/*.touch.spec.mjs', use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', testIgnore: '**/*.touch.spec.mjs', use: { ...devices['iPhone 13'] } },
   ],
 });

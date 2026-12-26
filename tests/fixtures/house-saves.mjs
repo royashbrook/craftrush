@@ -3,6 +3,7 @@
 // Each one is the exact text in storage. `first` is where the first thing in the
 // house that opens is kept, so a test can make the same single change by hand
 // and compare everything else byte for byte.
+import { readFileSync } from 'node:fs';
 
 const friend = (skin, x, y, hat = 'none', cape = 'none') => ({ skin, cosmetics: { cape, hat }, x, y });
 const thing = (item, x, y) => ({ item, x, y });
@@ -96,6 +97,21 @@ export const OPENS = {
   },
   'a world with nothing in it': { save: { ...base, world: { towns: {}, town: 'plains', house: 0, carry: null } }, houses: 1, first: null },
 };
+
+// Made by running the old versions themselves and playing them, not written by
+// hand. The text is exactly what each one left in storage.
+const real = (file, houses, first) => {
+  const raw = readFileSync(new URL(`real-old-saves/${file}.json`, import.meta.url), 'utf8');
+  return { raw, save: JSON.parse(raw), houses, first };
+};
+Object.assign(OPENS, {
+  'real, the first home screen': real('home-played', 1, null),
+  'real, the first furniture': real('furniture-played', 1, (s) => s.decor[0]),
+  'real, the first town, opened once': real('towns-untouched', 1, (s) => s.world.towns.plains.houses[0].decor[0]),
+  'real, several towns': real('towns-played', 7, (s) => s.world.towns.end.houses[0].decor[0]),
+  'real, a friend being carried': real('bin-carrying', 7, (s) => s.world.towns.nether.houses[0].decor[0]),
+  'real, the last village version': real('v172-played', 10, (s) => s.world.towns.plains.houses[1].decor[0]),
+});
 
 const broken = structuredClone(oneTown);
 delete broken.world.towns.plains.houses[1].style;

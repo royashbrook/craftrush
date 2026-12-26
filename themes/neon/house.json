@@ -2,7 +2,7 @@
  "towns": [
   {
    "id": "plains",
-   "name": "Plains Village",
+   "name": "Sunny Village",
    "look": {
     "id": "plains",
     "name": "Grid Pink",
@@ -43,7 +43,7 @@
   },
   {
    "id": "cherry",
-   "name": "Cherry Grove",
+   "name": "Blossom Town",
    "look": {
     "id": "cherry",
     "name": "Candy Glow",
@@ -207,7 +207,7 @@
   },
   {
    "id": "mushroom",
-   "name": "Mushroom Isle",
+   "name": "Toadstool Town",
    "look": {
     "id": "mushroom",
     "name": "Glow Spore",

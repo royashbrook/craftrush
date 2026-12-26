@@ -14,6 +14,8 @@ async function openHouse(page, raw = null, query = '') {
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('[assets]')) problems.push(m.text()); });
   await page.addInitScript(({ key, raw }) => {
+    // new things land at a random spot in view; behind a lamp, a tap on them would miss
+    Math.random = () => 0.5;
     if (raw !== null && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
   }, { key: KEY, raw });
   await page.goto(`/${query}`);
@@ -85,6 +87,128 @@ test('on a phone and an ipad, both ways up, the room pans and every button is a 
   expect(await scene.evaluate((el) => el.scrollLeft)).toBeGreaterThan(40);
 });
 
+test('nothing standing in the room, and no waiting update, covers the way to the next house', async ({ page }) => {
+  const save = structuredClone(FULL);
+  // friends all along the top, as high as the room lets them go. Not 0: those stack lowest of all
+  save.world.towns.end.houses[0].people = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((x) => ({ skin: 'ninja', cosmetics: {}, x, y: 0.08 }));
+  await openHouse(page, JSON.stringify(save));
+  const covered = () => page.evaluate(() => ['btnHousePrev', 'houseName', 'btnHouseNext'].filter((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9]].some(([x, y]) =>
+      document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)?.closest('button')?.id !== id);
+  }));
+  for (const [width, height] of [[390, 844], [844, 390], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator('#house').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
+    const wide = await page.locator('#houseScene').evaluate((el) => el.scrollWidth - el.clientWidth);
+    for (const left of [0, wide / 2, wide]) {
+      await page.locator('#houseScene').evaluate((el, x) => { el.scrollLeft = x; }, left);
+      expect(await covered(), `${width}x${height} at ${left}`).toEqual([]);
+    }
+    // however high something is dropped, enough of it shows below the arrows to take hold of
+    const sign = await page.locator('#houseSign').evaluate((el) => el.getBoundingClientRect().bottom);
+    for (const feet of await page.locator('.houseItem.friend').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().bottom))) {
+      expect(feet - sign).toBeGreaterThanOrEqual(40);
+    }
+    // the banner itself needs a real update, so stand one in with its own id and styles
+    await page.evaluate(() => {
+      const banner = document.createElement('aside');
+      banner.id = 'updateBanner'; banner.innerHTML = '<span class="updateCopy"><b>UPDATE READY</b></span><button id="btnApplyUpdate">UPDATE</button>';
+      document.querySelector('#stage').append(banner);
+    });
+    expect(await covered(), `${width}x${height} with an update waiting`).toEqual([]);
+    await page.evaluate(() => document.querySelector('#updateBanner').remove());
+  }
+});
+
+test('the arrows go one way each, and Escape closes a tray', async ({ page }) => {
+  await openHouse(page, JSON.stringify(FULL));
+  await page.locator('#btnHousePrev').click();
+  await expect(page.locator('#houseName')).toContainText('Toadstool Town 4');
+  await page.locator('#btnHouseNext').click();
+  await expect(page.locator('#houseName')).toContainText('Moon Town 1');
+
+  await page.locator('#btnThings').press('Enter');
+  await expect(page.locator('#houseTray')).toBeFocused();
+  await page.locator('[data-card="bed"]').press('Enter');
+  await expect(page.locator('[data-card="bed"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#btnHouseBuy').press('Enter');
+  await expect(page.locator('[data-card="bed"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#houseTray')).toHaveCount(0);
+  await expect(page.locator('#btnThings')).toBeFocused();
+});
+
+test('a thing can be moved and put away with the keyboard, and friends have names', async ({ page }) => {
+  await openHouse(page, JSON.stringify(FULL));
+  await expect(page.getByRole('button', { name: 'Ninja, tap to dress up' })).toBeVisible();
+  const lamp = page.locator('[data-thing="room_lamp"]');
+  const decor = async () => (await stored(page)).world.towns.end.houses[0].decor;
+  const was = (await decor())[2];
+  await lamp.press('ArrowRight');
+  await lamp.press('ArrowUp');
+  const now = (await decor())[2];
+  expect(now.x).toBeGreaterThan(was.x);
+  expect(now.y).toBeLessThan(was.y);
+  await lamp.press('Delete');
+  await expect(lamp).toHaveCount(0);
+});
+
+test('from a paused run, the house and its Play button never lose the run', async ({ page }) => {
+  await openHouse(page, JSON.stringify({ level: 2, emeralds: 0, unlocked: ['steve'], tutorialSeen: true }));
+  await page.locator('.navTab[data-tab="play"]').click();
+  await page.locator('#btnPlayGates').click();
+  await page.locator('#btnPause').click();
+  await page.locator('.navTab[data-tab="house"]').click();
+  await page.locator('#btnThings').click();
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => CR.game.paused), 'Escape closed the tray, not the pause').toBe(true);
+  await page.locator('#btnThings').click();
+  await page.locator('[data-card="bed"]').click();
+  await page.locator('#btnHousePlay').click();
+  await expect(page.locator('#pause')).toBeVisible();
+  await page.locator('#btnResume').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  expect(await page.evaluate(() => CR.game.state)).toBe('run');
+});
+
+test('a new player can go to the shop for hats, capes and friends, and one tap comes back', async ({ page }) => {
+  await openHouse(page);
+  await page.locator('#btnFriends').click();
+  await page.locator('[data-card="steve"]').click();
+  await page.locator('[data-shop="skin"]').click();
+  await expect(page.locator('#shopTab-skin')).toHaveAttribute('aria-selected', 'true');
+  for (const what of ['hat', 'cape']) {
+    await page.locator('.navTab[data-tab="play"]').click();
+    await page.locator('[data-friend="steve"]').click();
+    if (what === 'cape') await page.locator('#dressCape').click();
+    await page.locator(`[data-shop="${what}"]`).click();
+    await expect(page.locator(`#shopTab-${what}`)).toHaveAttribute('aria-selected', 'true');
+  }
+  await page.locator('.navTab[data-tab="play"]').click();
+  await expect(page.locator('#house')).toBeVisible();
+});
+
+test('the hidden run is not drawn behind the house, and is back at once', async ({ page }) => {
+  await openHouse(page);
+  const draws = await page.evaluate(async () => {
+    const draw = CR.game.render; let n = 0;
+    CR.game.render = function () { n++; return draw.call(this); };
+    for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame);
+    return n;
+  });
+  expect(draws).toBe(0);
+  await expect(page.locator('#gameCanvas')).toBeHidden();
+  // the first painted frame of the menu already has the run behind it
+  const first = await page.evaluate(async () => {
+    document.querySelector('.navTab[data-tab="play"]').click();
+    await new Promise(requestAnimationFrame);
+    const cv = document.querySelector('#gameCanvas');
+    return { seen: getComputedStyle(cv).visibility, sky: cv.getContext('2d').getImageData(5, 5, 1, 1).data[3] };
+  });
+  expect(first).toEqual({ seen: 'visible', sky: 255 });
+});
+
 test('leaving the house gives the run back its own screen', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto('/');
@@ -143,6 +267,15 @@ test('furniture is dragged, put in the box, and comes back out free', async ({ p
   expect((await stored(page)).decorOwned.bed).toBe(1);
   await page.locator('#btnThings').click();
   await expect(page.locator('[data-card="bed"] .cardTag')).toHaveText('HAVE 1');
+  // it is the first card, in full view, on the smallest screens too
+  for (const [width, height] of [[320, 568], [844, 390], [667, 375], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const list = document.querySelector('#houseCards').getBoundingClientRect(), first = document.querySelector('.houseCard');
+      const r = first.getBoundingClientRect();
+      return [first.dataset.card, r.top >= list.top - 1 && r.bottom <= list.bottom + 1];
+    }), { message: `${width}x${height}` }).toEqual(['bed', true]);
+  }
   await page.locator('[data-card="bed"]').click();
   await expect(bed).toHaveCount(1);
   await expect(page.locator('[data-card="bed"] .cardTag')).toContainText('250');
@@ -157,6 +290,7 @@ test('a friend comes over, dresses up, rests, and comes back dressed', async ({ 
   await page.locator('#btnTrayClose').click();
   await page.locator('[data-friend="ninja"]').click();
   await expect(page.locator('#houseCards [data-card]')).toHaveCount(2);
+  await expect(page.locator('[data-shop="hat"]')).toBeVisible();
   await page.locator('[data-card="hat_crown"]').click();
   const people = async () => (await stored(page)).world.towns.plains.houses[0].people;
   expect((await people())[0]).toMatchObject({ skin: 'ninja', cosmetics: { hat: 'hat_crown', cape: 'none' } });

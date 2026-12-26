@@ -154,8 +154,8 @@ of them damaged, some with things this version has never heard of. The old
 `migrateWorld()` rebuilt and deleted records on every load. `js/house.ts` does the
 opposite: looking writes nothing, a change writes only the thing that changed, and
 anything unknown gets a stand-in on screen and keeps its stored value.
-`tests/fixtures/house-saves.mjs` holds a save of every kind, and
-`tests/house.test.mjs` compares them byte for byte. Add a fixture before you change
+`tests/fixtures/house-saves.mjs` holds a save of every kind, six of them left by the
+old versions themselves, and `tests/house.test.mjs` compares them byte for byte. Add a fixture before you change
 how any of it is stored. A house record with no `style` or a hole in a list has
 never passed the save schema: the whole save is refused, kept as it is, and sent to
 the rescue page. That is unchanged.

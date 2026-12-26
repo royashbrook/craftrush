@@ -1587,7 +1587,7 @@ export const THEMES: Record<string, PackedTheme> = {
     "towns": [
      {
       "id": "plains",
-      "name": "Plains Village",
+      "name": "Sunny Village",
       "look": {
        "id": "plains",
        "name": "Village Oak",
@@ -1628,10 +1628,10 @@ export const THEMES: Record<string, PackedTheme> = {
      },
      {
       "id": "cherry",
-      "name": "Cherry Grove",
+      "name": "Blossom Town",
       "look": {
        "id": "cherry",
-       "name": "Cherry Wood",
+       "name": "Blossom Pink",
        "pattern": "planks",
        "wall": "#e8b6c8",
        "wallAlt": "#d29bb0",
@@ -1792,10 +1792,10 @@ export const THEMES: Record<string, PackedTheme> = {
      },
      {
       "id": "mushroom",
-      "name": "Mushroom Isle",
+      "name": "Toadstool Town",
       "look": {
        "id": "mushroom",
-       "name": "Mushroom Stem",
+       "name": "Toadstool",
        "pattern": "tiles",
        "wall": "#e8e0d0",
        "wallAlt": "#d2c8b4",
@@ -3618,7 +3618,7 @@ export const THEMES: Record<string, PackedTheme> = {
     "towns": [
      {
       "id": "plains",
-      "name": "Plains Village",
+      "name": "Sunny Village",
       "look": {
        "id": "plains",
        "name": "Grid Pink",
@@ -3659,7 +3659,7 @@ export const THEMES: Record<string, PackedTheme> = {
      },
      {
       "id": "cherry",
-      "name": "Cherry Grove",
+      "name": "Blossom Town",
       "look": {
        "id": "cherry",
        "name": "Candy Glow",
@@ -3823,7 +3823,7 @@ export const THEMES: Record<string, PackedTheme> = {
      },
      {
       "id": "mushroom",
-      "name": "Mushroom Isle",
+      "name": "Toadstool Town",
       "look": {
        "id": "mushroom",
        "name": "Glow Spore",

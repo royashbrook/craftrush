@@ -15,6 +15,7 @@
   import { tick } from 'svelte';
   import { save, nav, commit, go } from '../lib/store.svelte.ts';
   import { Audio } from '../../js/audio.ts';
+  import { SKINS } from '../../js/config.ts';
   import { getSprite } from '../../js/assets.ts';
   import {
     THINGS, addFriend, bringFriendBack, buyThing, currentHouse, dressFriend, friendsAway, friendsIn,
@@ -32,7 +33,7 @@
   const house = $derived(currentHouse(save, houses));
   const things = $derived(thingsIn(save, house));
   const friends = $derived(friendsIn(save, house));
-  const resting = $derived(friendsAway(save));
+  const resting = $derived(friendsAway(save).reverse());   // the last one put away first
   const looks = $derived(looksFor(save, house));
   const villagers = $derived(villagersWaiting(save));
 
@@ -43,7 +44,10 @@
   let full = $state(false);                      // they tried to add to a house with no room left
   let dragging = $state(false);
   let overBox = $state(false);
+  let cards = $state<string[]>([]);              // the order of the things on show, set when the tray opens
+  let lastAway = '';                             // what was put away last comes first
 
+  const skinName = (id: string) => SKINS.find((s) => s.id === id)?.name ?? 'Friend';
   const dressed = $derived(friends.find((f) => f.at === dressing));
   const price = $derived(tray === 'things' ? thingById(picked)?.cost ?? 0
     : tray === 'look' ? looks.find((l) => l.look.id === picked)?.cost ?? 0 : 0);
@@ -95,9 +99,12 @@
   };
   const friendSize = $derived({ w: FRIEND_W * unit, h: FRIEND_H * unit });
 
+  /** The house arrows lie over the top of the room. This far down, enough to grab shows below them. */
+  const BELOW_SIGN = 98;
+
   /** Keep all of an item in the room, so nothing can be pushed out of reach. */
   function fit(size: { w: number; h: number }, x: number, y: number) {
-    const half = wide(size) / 2, h = Math.min(tall(size), viewH);
+    const half = wide(size) / 2, h = Math.min(Math.max(tall(size), BELOW_SIGN), viewH);
     return { x: Math.max(half, Math.min(roomW - half, x)), y: Math.max(h, Math.min(viewH, y)) };
   }
 
@@ -135,12 +142,32 @@
   function moved(was: PlacedFriend['at'], now: PlacedFriend['at']) { if (dressing === was) dressing = now; }
 
   function stow(t: PlacedThing) {
-    if (putThingAway(save, house, t.at)) { commit(); Audio.sfx('pop'); }
+    if (!putThingAway(save, house, t.at)) return;
+    commit(); Audio.sfx('pop');
+    lastAway = t.item;
+    sortCards();
+    toTop();
   }
   function rest(at: PlacedFriend['at']) {
     if (!putFriendAway(save, house, at)) return;
     commit(); Audio.sfx('pop');
-    if (tray === 'dress') tray = null;   // the list has moved up by one
+    if (tray === 'dress') { tray = null; void focusOn('#btnFriends'); }   // the list has moved up by one
+    toTop();
+  }
+
+  /** What they have comes first, the last thing put away before all of it. Worked out only when the
+      tray opens or fills, so a card never moves from under a finger that is tapping it. */
+  function sortCards() {
+    const ids = [...strangeThings(save), ...THINGS.map((t) => t.id)];
+    const rank = (id: string) => inBox(save, id) < 1 ? 2 : id === lastAway ? 0 : 1;
+    cards = ids.sort((a, b) => rank(a) - rank(b));
+  }
+  function toTop() { document.getElementById('houseCards')?.scrollTo(0, 0); }
+
+  /** For keyboards and screen readers: when a button goes away, go somewhere that makes sense. */
+  async function focusOn(selector: string) {
+    await tick();
+    document.querySelector<HTMLElement>(`#house ${selector}`)?.focus({ preventScroll: true });
   }
 
   function onKey(e: KeyboardEvent, item: PlacedThing | PlacedFriend, drag: DragParams) {
@@ -167,7 +194,18 @@
   // ---------- the tray ----------
   function open(next: Tray | null) {
     Audio.sfx('click');
+    const was = tray;
+    if (next === 'things') sortCards();
     tray = next; picked = ''; full = false;
+    void focusOn(next ? '#houseTray'
+      : { things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was ?? 'things']);
+  }
+
+  /** Escape closes the tray. Caught before the game sees it, where it would end a paused run's pause. */
+  function onEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !tray) return;
+    e.preventDefault(); e.stopPropagation();
+    open(null);
   }
 
   async function openDress(f: PlacedFriend) {
@@ -204,6 +242,7 @@
     const result = tray === 'look' ? setLook(save, house, picked, true) : buyThing(save, house, picked, at.x, at.y);
     if (result !== 'ok') { full = result === 'full'; Audio.sfx('gate_bad'); return; }
     commit(); Audio.sfx('buy');
+    void focusOn(`[data-card="${picked}"]`);
     picked = '';                           // a second quick tap must not buy a second one
   }
 
@@ -229,11 +268,27 @@
 
   function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); }
 
+  /** To the shelf that sells this. Pushed, so the shop's Back is one tap home. */
+  function toShop(what: Part) {
+    Audio.sfx('click');
+    nav.shopCategory = what;
+    go('shop', { push: true });
+  }
+
   const paint = (l: { wall: string; trim: string; floor: string }) =>
     `background:linear-gradient(${l.wall} 0 56%, ${l.trim} 56% 62%, ${l.floor} 62%)`;
 </script>
 
-<div id="house" class="overlay" class:trayOpen={!!tray}>
+<svelte:window onkeydowncapture={onEscape} />
+
+{#snippet shopCard(what: Part)}
+  <button class="houseCard shop" data-shop={what} onclick={() => toShop(what)}>
+    <Sprite name={{ skin: 'ui_person', hat: 'hat_wizard', cape: 'cape' }[what]} scale={4} class="cardArt" />
+    <span class="cardName">{{ skin: 'More friends', hat: 'More hats', cape: 'More capes' }[what]}</span><span class="cardTag">SHOP</span>
+  </button>
+{/snippet}
+
+<div id="house" class="overlay">
   <div id="houseView">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div id="houseScene" bind:this={scene} onpointerdown={mousePan}>
@@ -253,7 +308,7 @@
           {@const drag = friendDrag(f)}
           <div
             class="houseItem friend" class:chosen={tray === 'dress' && f.at === dressing}
-            role="button" tabindex="0" data-friend={f.skin} aria-label="Friend, tap to dress up"
+            role="button" tabindex="0" data-friend={f.skin} data-at={f.at} aria-label="{skinName(f.skin)}, tap to dress up"
             style="left:{drag.x}px;top:{drag.y}px;width:{wide(friendSize)}px;height:{tall(friendSize)}px;z-index:{2 + Math.round(f.y * 1000)}"
             use:dragItem={drag} onkeydown={(e) => onKey(e, f, drag)}
           ><canvas class="houseArt" width={FRIEND_W * 3} height={FRIEND_H * 3} style="width:{friendSize.w}px;height:{friendSize.h}px" use:friendCanvas={f}></canvas></div>
@@ -285,43 +340,44 @@
         <button class="houseBtn" id="btnLook" onclick={() => open('look')}><Sprite name="ui_palette" scale={3} /><span>Paint</span></button>
       </div>
     {:else}
-      <div id="houseTray">
+      <div id="houseTray" role="group" tabindex="-1" aria-label={{ things: 'Things', friends: 'Friends', look: 'Paint', houses: 'Your houses', dress: `Dress ${dressed ? skinName(dressed.skin) : ''}` }[tray]}>
         <div id="houseBar">
           {#if tray === 'dress' && dressed}
-            <button class="houseBtn" class:sel={part === 'skin'} id="dressSkin" aria-label="Skins" onclick={() => { part = 'skin'; Audio.sfx('click'); }}><Sprite name="ui_person" scale={3} /></button>
-            <button class="houseBtn" class:sel={part === 'hat'} id="dressHat" aria-label="Hats" onclick={() => { part = 'hat'; Audio.sfx('click'); }}><Sprite name="hat_party" scale={3} /></button>
-            <button class="houseBtn" class:sel={part === 'cape'} id="dressCape" aria-label="Capes" onclick={() => { part = 'cape'; Audio.sfx('click'); }}><Sprite name="cape" scale={3} /></button>
+            <button class="houseBtn" class:sel={part === 'skin'} id="dressSkin" aria-pressed={part === 'skin'} aria-label="Skins" onclick={() => { part = 'skin'; Audio.sfx('click'); }}><Sprite name="ui_person" scale={3} /></button>
+            <button class="houseBtn" class:sel={part === 'hat'} id="dressHat" aria-pressed={part === 'hat'} aria-label="Hats" onclick={() => { part = 'hat'; Audio.sfx('click'); }}><Sprite name="hat_party" scale={3} /></button>
+            <button class="houseBtn" class:sel={part === 'cape'} id="dressCape" aria-pressed={part === 'cape'} aria-label="Capes" onclick={() => { part = 'cape'; Audio.sfx('click'); }}><Sprite name="cape" scale={3} /></button>
             <button class="houseBtn" id="btnRest" aria-label="Put this friend away" onclick={() => rest(dressing)}><Sprite name="ui_box" scale={3} /></button>
-          {:else if full}
-            <div class="houseSay" role="status">This house is full. Put something away first.</div>
-          {:else if picked && short}
-            <div class="houseSay" id="houseShort" role="status"><b>{pickedName}</b><span><span class="em"></span> {short} more to go</span></div>
-            <button class="houseBtn play" id="btnHousePlay" onclick={play}><Sprite name="ui_play" scale={3} /><span>Play</span></button>
-          {:else if picked}
-            <div class="houseSay" role="status"><b>{pickedName}</b></div>
-            <button class="houseBtn buy" id="btnHouseBuy" onclick={buy}><span>BUY</span><span class="em"></span><span>{price}</span></button>
           {:else}
-            <div class="houseSay">{{ things: 'Pick a thing', friends: 'Who is coming over?', look: 'Paint the room', houses: 'Your houses', dress: '' }[tray]}</div>
+            <!-- one box that stays and changes its words, or a screen reader would not say them -->
+            <div class="houseSay" role="status">
+              {#if full}This house is full. Put something away first.
+              {:else if picked && short}<b>{pickedName}</b><span id="houseShort"><span class="em"></span> {short} more to go</span>
+              {:else if picked}<b>{pickedName}</b><span class="mmSr">picked, costs {price} emeralds</span>
+              {:else}{{ things: 'Pick a thing', friends: 'Who is coming over?', look: 'Paint the room', houses: 'Your houses', dress: '' }[tray]}{/if}
+            </div>
+            {#if picked && !full && short}
+              <button class="houseBtn play" id="btnHousePlay" onclick={play}><Sprite name="ui_play" scale={3} /><span>Play</span></button>
+            {:else if picked && !full}
+              <button class="houseBtn buy" id="btnHouseBuy" onclick={buy}><span>BUY</span><span class="em"></span><span>{price}</span></button>
+            {/if}
           {/if}
           <button class="houseBtn" id="btnTrayClose" aria-label="Close" onclick={() => open(null)}><Sprite name="ui_close" /></button>
         </div>
         <div id="houseCards">
           {#if tray === 'things'}
-            {#each strangeThings(save) as id (id)}
-              <button class="houseCard have" data-card={id} onclick={() => tapThing(id)}>
-                <Sprite name="room_mystery" scale={4} class="cardArt" /><span class="cardName">Mystery</span><span class="cardTag">HAVE {inBox(save, id)}</span>
-              </button>
-            {/each}
-            {#each THINGS as t (t.id)}
-              {@const have = inBox(save, t.id)}
-              <button class="houseCard" class:have={have > 0} class:sel={picked === t.id} class:poor={!have && save.emeralds < t.cost} data-card={t.id} onclick={() => tapThing(t.id)}>
-                <Sprite name={t.sprite} scale={4} class="cardArt" /><span class="cardName">{t.name}</span>
-                <span class="cardTag">{#if have}HAVE {have}{:else}<span class="em"></span> {t.cost}{/if}</span>
-              </button>
+            {#each cards as id (id)}
+              {@const t = thingById(id)}
+              {@const have = inBox(save, id)}
+              {#if t || have}
+                <button class="houseCard" class:have={have > 0} class:sel={picked === id} class:poor={!have && save.emeralds < (t?.cost ?? 0)} aria-pressed={picked === id} data-card={id} onclick={() => tapThing(id)}>
+                  <Sprite name={t?.sprite ?? 'room_mystery'} scale={4} class="cardArt" /><span class="cardName">{t?.name ?? 'Mystery'}</span>
+                  <span class="cardTag">{#if have}HAVE {have}{:else}<span class="em"></span> {t?.cost}{/if}</span>
+                </button>
+              {/if}
             {/each}
           {:else if tray === 'friends'}
             {#each resting as f (f.at)}
-              <button class="houseCard have" data-resting={f.skin} aria-label="Bring this friend back" onclick={() => wakeFriend(f.at)}>
+              <button class="houseCard have" data-resting={f.skin} aria-label="Resting: {skinName(f.skin)}. Bring back" onclick={() => wakeFriend(f.at)}>
                 <canvas class="cardArt" width={FRIEND_W * 2} height={FRIEND_H * 2} use:friendCanvas={{ skin: f.skin, hat: f.hat, cape: f.cape }}></canvas><span class="cardName">Resting</span>
               </button>
             {/each}
@@ -330,9 +386,10 @@
                 <canvas class="cardArt" width={FRIEND_W * 2} height={FRIEND_H * 2} use:friendCanvas={{ skin: s.id, hat: 'none', cape: 'none' }}></canvas><span class="cardName">{s.name}</span>
               </button>
             {/each}
+            {@render shopCard('skin')}
           {:else if tray === 'look'}
             {#each looks as l (l.look.id)}
-              <button class="houseCard" class:on={l.on} class:sel={picked === l.look.id} class:poor={!l.owned && save.emeralds < l.cost} data-card={l.look.id} onclick={() => tapLook(l.look.id, l.owned)}>
+              <button class="houseCard" class:on={l.on} class:sel={picked === l.look.id} class:poor={!l.owned && save.emeralds < l.cost} aria-pressed={l.on || picked === l.look.id} data-card={l.look.id} onclick={() => tapLook(l.look.id, l.owned)}>
                 <span class="cardPaint" style={paint(l.look)}></span><span class="cardName">{l.look.name}</span>
                 <span class="cardTag">{#if l.on}ON{:else if l.owned}YOURS{:else}<span class="em"></span> {l.cost}{/if}</span>
               </button>
@@ -345,10 +402,11 @@
             {/each}
           {:else if dressed}
             {#each wardrobe(save, part) as w (w.id)}
-              <button class="houseCard" class:on={dressed[part] === w.id} data-card={w.id} onclick={() => dress(w.id)}>
+              <button class="houseCard" class:on={dressed[part] === w.id} aria-pressed={dressed[part] === w.id} data-card={w.id} onclick={() => dress(w.id)}>
                 <canvas class="cardArt" width={FRIEND_W * 2} height={FRIEND_H * 2} use:friendCanvas={{ skin: dressed.skin, hat: dressed.hat, cape: dressed.cape, [part]: w.id }}></canvas><span class="cardName">{w.name}</span>
               </button>
             {/each}
+            {@render shopCard(part)}
           {/if}
         </div>
       </div>
