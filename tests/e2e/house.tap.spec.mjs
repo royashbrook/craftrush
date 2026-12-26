@@ -71,15 +71,22 @@ test('the very next tap counts, however quick, and so does a click with no finge
   await openHouse(page, { width: 390, height: 844 });
   const hat = () => page.evaluate(() => CR.save.world.towns.plains.houses[0].people[0].cosmetics.hat);
   const at = await stand(page, 0.5, 0.75);
+  const middle = async (selector) => { const b = await page.locator(selector).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   await page.touchscreen.tap(...at);
-  const card = await page.locator('[data-card="hat_party"]').boundingBox();
+  // away from the friend: a second tap on the same spot is a double tap, which is another test
+  const card = await middle('[data-card="hat_party"]'), close = await middle('#btnTrayClose');
+  for (const there of [card, close]) expect(Math.hypot(there[0] - at[0], there[1] - at[1])).toBeGreaterThan(50);
   await page.locator('#btnTrayClose').tap();
   await stand(page, 0.5, 0.75);
 
   await page.touchscreen.tap(...at);
-  await page.touchscreen.tap(card.x + card.width / 2, card.y + card.height / 2);
+  await page.touchscreen.tap(...card);
   await expect.poll(hat).toBe('hat_party');
   await page.locator('#btnTrayClose').tap();
+  await stand(page, 0.5, 0.75);
+  await page.touchscreen.tap(...at);
+  await page.touchscreen.tap(...close);
+  await expect(page.locator('#houseTray')).toHaveCount(0);
   await stand(page, 0.5, 0.75);
 
   // a browser that sends no click for a wobbly tap: the tray still opens, and nothing waits to eat a later one

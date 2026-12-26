@@ -56,7 +56,8 @@ test('on a phone and an ipad, both ways up, the room pans and every button is a 
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.locator('#house').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
     for (const open of ['#btnThings', '#btnFriends', '#btnLook', '#houseName', null]) {
-      if (open) await page.locator(open).click();
+      // by key: this test is quicker than any hand, and two quick taps on one spot count as one
+      if (open) await page.locator(open).press('Enter');
       // the room is laid out again a frame after its space changes
       await expect.poll(() => page.locator('#houseScene').evaluate((el) => el.scrollWidth - el.clientWidth),
         { message: `${width}x${height} ${open ?? 'closed'} pans` }).toBeGreaterThan(60);
@@ -137,6 +138,12 @@ test('the arrows go one way each, and Escape closes a tray', async ({ page }) =>
   await expect(page.locator('#houseName')).toContainText('Moon Town 3');
   await expect(page.locator('#houseTray')).toHaveCount(0);
 
+  // and with a tray open, which closes
+  await page.locator('#btnThings').press('Enter');
+  await page.locator('#btnHousePrev').press('Enter');
+  await expect(page.locator('#houseTray')).toHaveCount(0);
+  await expect(page.locator('#btnHousePrev')).toBeFocused();
+
   await page.locator('#btnThings').press('Enter');
   await expect(page.locator('#houseTray')).toBeFocused();
   await page.locator('[data-card="bed"]').press('Enter');
@@ -176,14 +183,37 @@ test('a thing can be moved and put away with the keyboard, and friends have name
   await expect(page.locator('.houseCard').first()).toBeFocused();
 });
 
-test('trying again with the house open under the result shows the run', async ({ page }) => {
+test('after a run, House in the bar shows the house, with the reward already saved', async ({ page }) => {
+  await openHouse(page, JSON.stringify({ level: 2, emeralds: 7, unlocked: ['steve'], tutorialSeen: true }));
+  await page.locator('.navTab[data-tab="play"]').click();
+  await page.locator('#btnPlayGates').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => { CR.game.setWorth(20); CR.game.endRun(true); });
+  await expect(page.locator('#result')).toBeVisible();
+  const saved = await stored(page);
+  expect(saved.level).toBe(3);
+  expect(saved.emeralds).toBeGreaterThan(7);
+  // the other tabs leave the card up, as they always have
+  await page.locator('.navTab[data-tab="shop"]').click();
+  await expect(page.locator('#result')).toBeVisible();
+
+  await page.locator('.navTab[data-tab="house"]').click();
+  await expect(page.locator('#result')).toHaveCount(0);
+  await expect(page.locator('#btnThings')).toBeVisible();
+  expect(await stored(page)).toEqual(saved);
+  await page.locator('.navTab[data-tab="play"]').click();
+  await page.locator('#btnPlayGates').click();
+  await expect(page.locator('#hud')).toBeVisible();
+});
+
+test('a run that is going is always shown, whatever screen is under it', async ({ page }) => {
   await openHouse(page, JSON.stringify({ level: 2, emeralds: 0, unlocked: ['steve'], tutorialSeen: true }));
   await page.locator('.navTab[data-tab="play"]').click();
   await page.locator('#btnPlayGates').click();
   await expect(page.locator('#hud')).toBeVisible();
   await page.evaluate(() => CR.game.endRun(false));
   await expect(page.locator('#result')).toBeVisible();
-  await page.locator('.navTab[data-tab="house"]').click();
+  await page.evaluate(() => { CR.nav.screen = 'house'; });
   await page.locator('#btnRetry').click();
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#gameCanvas')).toBeVisible();
@@ -273,6 +303,14 @@ test('a first tap never spends, a second quick tap buys one, and too few emerald
   await expect(page.locator('[data-card="bed"] .cardTag')).toContainText('250');
   await page.locator('[data-card="bed"]').click();
   await expect(page.locator('#houseShort')).toContainText('150 more to go');
+  // in the theme's gold, whatever that is
+  const gold = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--gold)';
+    const want = getComputedStyle(probe).color; probe.remove();
+    return [getComputedStyle(document.querySelector('#houseShort')).color, want];
+  });
+  expect(gold[0]).toBe(gold[1]);
   await expect(page.locator('#btnHouseBuy')).toHaveCount(0);
 
   await page.locator('[data-card="chest"]').click();
@@ -300,14 +338,14 @@ test('furniture is dragged, put in the box, and comes back out free', async ({ p
   expect(moved.x).toBeGreaterThan(0.12);
 
   await page.reload();
-  await page.locator('#btnHouse').click();
+  await page.locator('#btnHouse').press('Enter');   // the bed is dragged at once, right where that button was
   expect((await stored(page)).world.towns.plains.houses[0].decor[0]).toEqual(moved);
 
   await drag(page, bed, page.locator('#houseSide'));
   await expect(bed).toHaveCount(0);
   await expect(page.locator('#houseBox')).toHaveCount(0);
   expect((await stored(page)).decorOwned.bed).toBe(1);
-  await page.locator('#btnThings').click();
+  await page.locator('#btnThings').press('Enter');
   await expect(page.locator('[data-card="bed"] .cardTag')).toHaveText('HAVE 1');
   // it is the first card, in full view, on the smallest screens too
   for (const [width, height] of [[320, 568], [844, 390], [667, 375], [390, 844]]) {

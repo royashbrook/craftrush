@@ -65,6 +65,9 @@ save. There is no migration. A town's id never changes, even when its name does.
   screen that takes the whole window; the run keeps its portrait column and its
   canvas size. The run's canvas is hidden and not drawn while the house is open,
   and is drawn again before the first frame after leaving it.
+- `src/lib/taps.ts` keeps one tap to one thing. When a tap swaps what is under the
+  finger, neither that tap's own click nor a second quick tap on the same spot may
+  press what has just arrived there. Call `screenChanged()` wherever a tap does that.
 - Fingers have their own tests, `tests/e2e/house.touch.spec.mjs`. They send real
   touches, which only Chromium allows, so WebKit covers taps and mouse drags.
 
