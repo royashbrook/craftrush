@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { contentKey, paletteKey } from '../js/atlaskey.ts';
 import { enumerateVariants } from '../js/variants.ts';
-import { SKINS, COSMETICS, TIERS, THEME_ART } from '../js/config.ts';
+import { SKINS, COSMETICS, TIERS, THEME_ART, THEME_ATLAS } from '../js/config.ts';
+import { THINGS } from '../js/house.ts';
 import { readFileSync } from 'node:fs';
 import { decodePNG } from '../tools/png.mjs';
 
@@ -55,9 +56,18 @@ test('a theme that ships fewer sprites asks for fewer variants, and does not thr
   assert.deepEqual(enumerateVariants({}, []), [], 'an empty theme is empty, not an error');
 });
 
-test('retired side-system art is not packed into the runtime atlas', () => {
-  const ids = ['pm_torso', 'room_rug', 'villager_body', 'oak_tree'];
+test('art nothing draws is not packed into the runtime atlas', () => {
+  const ids = ['head_villager', 'villager_body', 'ui_lock', 'oak_tree'];
   assert.deepEqual(enumerateVariants(cfg, ids).map((v) => v.id), ['oak_tree']);
+});
+
+test('a friend in the house can wear every skin and cape', () => {
+  const packed = JSON.parse(readFileSync(new URL('atlas.json', `${THEME_ATLAS.replace(/\/$/, '')}/`), 'utf8')).sprites;
+  for (const skin of SKINS) for (const part of ['pm_torso', 'pm_arm', 'pm_leg']) {
+    assert.ok(packed[contentKey(part, skin.palette)], `${skin.id} ${part}`);
+  }
+  for (const cape of COSMETICS.cape) if (cape.colors) assert.ok(packed[contentKey('cape', cape.colors)], cape.id);
+  for (const thing of THINGS) assert.ok(packed[thing.sprite], thing.id);
 });
 
 test('the pickaxe point curves down on the left of its handle', () => {

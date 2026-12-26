@@ -99,6 +99,9 @@ an offline fullscreen app.
 - **Emeralds** buy skins AND cosmetics in the shop: capes (always visible — the
   camera rides behind the crowd), hats, arrow trails, pets. Beat the boss to
   advance to the next biome.
+- **House**: a wide room of your own. Buy furniture with run emeralds, drag it
+  about, dress up friends in things you own. It only spends, never earns, and
+  nothing in it is ever lost.
 - **Camera**: menu button cycles Close / Far / Overhead, saved per device.
 - **Expedition**: one themed run per week (same for everyone, chosen by a
   week seed, no server) with its own modifiers: a Nether raid, a creeper storm,
@@ -154,6 +157,7 @@ js/combat.ts              gates, enemies, pickups and summons
 js/boss.ts                boss fights
 js/mastery.ts             run grades, persistent records, badges and next target
 js/config.ts              tuning, economy, save and theme re-exports
+js/house.ts               the houses in a save: reading old ones, changing one thing
 themes/<id>/              theme data, source art and packed atlas
 tools/                    theme, atlas and rescue-page builders
 tests/                    node integration and Playwright browser coverage

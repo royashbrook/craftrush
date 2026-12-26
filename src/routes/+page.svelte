@@ -34,6 +34,12 @@
   let applyWaitingUpdate = $state(() => {});
   let checkForUpdate = $state(() => {});
 
+  let refit = () => {};
+  // The house covers the whole stage, so nothing of the run is seen or drawn
+  // behind it. A run that is going always wins.
+  const inHouse = $derived(nav.screen === 'house' && (!nav.playing || nav.paused));
+  $effect(() => { void inHouse; refit(); });
+
   function pauseGame(force?: boolean) {
     if (!game) return;
     const open = force ?? !nav.paused;
@@ -120,8 +126,11 @@
         const vw = vv ? vv.width : window.innerWidth;
         const vh = vv ? vv.height : window.innerHeight;
         const phone = vw / vh <= 0.68;
-        surface.classList.toggle('fullscreen', phone);
-        if (phone) {
+        // The house is a wide room, so it gets the whole screen whichever way it
+        // is turned. The run keeps its portrait column and its own resolution.
+        surface.classList.toggle('fullscreen', phone || inHouse);
+        surface.classList.toggle('inHouse', inHouse);
+        if (phone || inHouse) {
           // CSS (100dvh) owns the size here. Pinning to the visual viewport was
           // wrong in an installed PWA: it reports the area INSIDE the safe areas,
           // so the stage stopped short of the bottom and left a band under the nav.
@@ -130,11 +139,14 @@
           surface.style.width = `${Math.round(vh * 0.58)}px`;
           surface.style.height = `${vh}px`;
         }
+        if (inHouse) return; // leaving the house fits the canvas again
         const r = surface.getBoundingClientRect();
         const resH = Math.min(1000, Math.round(RES_W * (r.height / Math.max(1, r.width))));
         g.resize(RES_W, resH);
       }
       fit();
+      // sizing a canvas empties it; the frame loop below draws again before the next paint
+      refit = fit;
       window.addEventListener('resize', fit);
       window.addEventListener('orientationchange', fit);
       window.visualViewport?.addEventListener('resize', fit);
@@ -155,7 +167,7 @@
         const elapsed = (now - last) / 1000;
         last = now;
         clock.advance(elapsed, g.paused || Boolean(window.CR?.paused), dt => g.update(dt));
-        g.render();
+        if (!inHouse) g.render();
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
@@ -166,6 +178,7 @@
       // SvelteKit, so that rule lives in one visible place.
       stop = () => {
         cancelAnimationFrame(raf);
+        refit = () => {};
         g.destroy();
         Audio.stopMusic();
         stopHistory();

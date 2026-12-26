@@ -39,11 +39,42 @@ Rendering currently draws the latest state without interpolation. This is not a
 claim of improved frame rate or a complete deterministic replay system: inputs
 arrive on browser events and some visual effects still use randomness.
 
+## the house
+
+The house ([#150](https://github.com/royashbrook/craftrush/issues/150)) sits beside
+the run and shares only the save and the art. `js/house.ts` owns every read and
+write of it and is tested in node. `src/screens/House.svelte` draws it,
+`src/lib/roomart.ts` paints the room and the friends, and `src/lib/dragItem.ts`
+moves a node and reports where it was dropped. Names, prices and paint are theme
+data in `themes/<id>/house.json`.
+
+An old save can hold `world.towns.<id>.houses[]`, the older flat `playmates`,
+`decor` and `roomTier`, or both. All of them are listed as houses, and each is
+changed where it already is, so an older copy of the game still understands the
+save. There is no migration. A town's id never changes, even when its name does.
+
+- **Reading never writes.** The free first house is worked out on the fly and is
+  stored the first time something in it changes.
+- **Two new keys**, both optional: `lastHouse` is the house they were last in, and
+  `friendsAway` holds friends who were put away, dressed as they were. The old
+  pointer (`world.town`, `world.house`) is only read, because it also says where a
+  friend in `world.carry` is waiting. That friend moves in when first touched.
+- **Adding stops** at 60 things and 24 friends in a house, which is under 16 KB of
+  the 1 MiB a save may be. A fuller old house still shows everything.
+- The room scrolls with the browser's own sideways scrolling. The house is the one
+  screen that takes the whole window; the run keeps its portrait column and its
+  canvas size. The run's canvas is hidden and not drawn while the house is open,
+  and is drawn again before the first frame after leaving it.
+- Fingers have their own tests, `tests/e2e/house.touch.spec.mjs`. They send real
+  touches, which only Chromium allows, so WebKit covers taps and mouse drags.
+
 ## preservation and deliberate changes
 
 `tests/runtime-parity.test.mjs` reads the actual old Git objects and compares
 executable syntax after type erasure and import-suffix normalization for fifteen
-engine modules. A changed-speed mutant proves the comparator sees rule changes.
+engine modules. Two reviewed differences are written into the test: the bounded
+victory fountain, and which drawings `variants` packs now that the house is back.
+A changed-speed mutant proves the comparator sees rule changes.
 It does not certify browser paint or timing. The existing engine completion,
 five-cohort balance, chapter/mastery and two-mode fixtures remain separate checks.
 

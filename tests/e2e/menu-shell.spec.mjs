@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { OPENS } from '../fixtures/house-saves.mjs';
 
 // The menu and run shell as a kid sees them on the phone this is played on:
 // wording that means one thing, captions big enough to read, and every button
@@ -72,6 +73,47 @@ test('menu captions are readable and every button is a full tap target on a phon
   expect(shell.expeditionButton).toBeGreaterThanOrEqual(44);
   expect(shell.shortestButton).toBeGreaterThanOrEqual(44);
 });
+
+// The play buttons are the heart of the menu. On the smallest phones their words
+// used to run over the picture and out of the button. This measures the words
+// against their button and picture, so it holds in any font.
+for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [390, 844]]) {
+  test(`the launch buttons keep whole words clear of their pictures at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const raw of [null, JSON.stringify(OPENS['all eight towns, every house full'].save)]) {
+      if (raw) {
+        await page.evaluate((s) => localStorage.setItem('craftrush_save_v1', s), raw);
+        await page.reload();
+      } else await page.goto('/');
+      await expect(page.locator('#btnHouse')).toBeVisible();
+      // the menu steps through its sizes until it fits
+      await expect.poll(() => page.locator('#menu .panel').evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
+      const seen = await page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect();
+        const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+        const panel = box(document.querySelector('#menu .panel'));
+        const nav = box(document.querySelector('#navbar'));
+        const buttons = [...document.querySelectorAll('.modeLaunch')].map((b) => {
+          const words = document.createRange(); words.selectNodeContents(b.querySelector('strong'));
+          const w = box(words), i = box(b.querySelector('.modeLaunchIcon')), r = box(b);
+          return { id: b.id, width: r.width, height: r.height, wordsInside: inside(w, r), pictureInside: inside(i, r),
+            apart: w.left >= i.right - 0.5 || w.top >= i.bottom - 0.5 };
+        });
+        return { buttons, cardsShown: ['#questCard', '#expCard', '#btnExpedition'].every((s) => inside(box(document.querySelector(s)), panel)),
+          clearOfNav: panel.bottom <= nav.top, navOnScreen: nav.bottom <= innerHeight + 0.5 };
+      });
+      const who = raw ? 'old save' : 'new player';
+      for (const b of seen.buttons) {
+        expect(b, `${who} ${b.id}`).toMatchObject({ wordsInside: true, pictureInside: true, apart: true });
+        expect(b.height, `${who} ${b.id}`).toBeGreaterThanOrEqual(44);
+      }
+      const [shooter, gates, home] = seen.buttons;
+      expect(shooter.width).toBeCloseTo(gates.width, 0);
+      expect(shooter.height, 'the ways to run are the big ones').toBeGreaterThan(home.height);
+      expect({ ...seen, buttons: 0 }, who).toEqual({ buttons: 0, cardsShown: true, clearOfNav: true, navOnScreen: true });
+    }
+  });
+}
 
 // The pause button is the only thing a kid taps in the HUD strip, so it gets the
 // same 44px floor as the menu. Measured on the button box, and then hit-tested at

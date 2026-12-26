@@ -21,7 +21,8 @@ export const THEMES: Record<string, PackedTheme> = {
     "enemies",
     "campaign",
     "tiers",
-    "expeditions"
+    "expeditions",
+    "house"
    ]
   },
   "data": {
@@ -1581,7 +1582,460 @@ export const THEMES: Record<string, PackedTheme> = {
       "emeraldMul": 2
      }
     }
-   ]
+   ],
+   "house": {
+    "towns": [
+     {
+      "id": "plains",
+      "name": "Sunny Village",
+      "look": {
+       "id": "plains",
+       "name": "Village Oak",
+       "pattern": "planks",
+       "wall": "#c08b4e",
+       "wallAlt": "#a9773f",
+       "trim": "#6f4a28",
+       "floor": "#8f5f36",
+       "floorAlt": "#7c4f2c"
+      },
+      "preset": [
+       {
+        "item": "bed",
+        "x": 0.1,
+        "y": 0.8
+       },
+       {
+        "item": "room_rug",
+        "x": 0.34,
+        "y": 0.95
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.56,
+        "y": 0.86
+       },
+       {
+        "item": "crafting_table",
+        "x": 0.74,
+        "y": 0.95
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.9,
+        "y": 0.92
+       }
+      ]
+     },
+     {
+      "id": "cherry",
+      "name": "Blossom Town",
+      "look": {
+       "id": "cherry",
+       "name": "Blossom Pink",
+       "pattern": "planks",
+       "wall": "#e8b6c8",
+       "wallAlt": "#d29bb0",
+       "trim": "#8f5f70",
+       "floor": "#c98fa4",
+       "floorAlt": "#b47b90"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     },
+     {
+      "id": "desert",
+      "name": "Desert Town",
+      "look": {
+       "id": "desert",
+       "name": "Sandstone",
+       "pattern": "bricks",
+       "wall": "#e0cf9a",
+       "wallAlt": "#cbb884",
+       "trim": "#9a8a5c",
+       "floor": "#d6c48c",
+       "floorAlt": "#c0ae78"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "snowy",
+      "name": "Snowy City",
+      "look": {
+       "id": "snowy",
+       "name": "Snow Tile",
+       "pattern": "tiles",
+       "wall": "#cfe4f2",
+       "wallAlt": "#b6d2e6",
+       "trim": "#7fa0b8",
+       "floor": "#bcd8ea",
+       "floorAlt": "#a6c4d8"
+      },
+      "preset": [
+       {
+        "item": "bed",
+        "x": 0.1,
+        "y": 0.8
+       },
+       {
+        "item": "room_rug",
+        "x": 0.34,
+        "y": 0.95
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.56,
+        "y": 0.86
+       },
+       {
+        "item": "crafting_table",
+        "x": 0.74,
+        "y": 0.95
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.9,
+        "y": 0.92
+       }
+      ]
+     },
+     {
+      "id": "savanna",
+      "name": "Savanna Camp",
+      "look": {
+       "id": "savanna",
+       "name": "Acacia",
+       "pattern": "planks",
+       "wall": "#d08a52",
+       "wallAlt": "#b8743f",
+       "trim": "#7d4c26",
+       "floor": "#b3763f",
+       "floorAlt": "#9c6434"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "mushroom",
+      "name": "Toadstool Town",
+      "look": {
+       "id": "mushroom",
+       "name": "Toadstool",
+       "pattern": "tiles",
+       "wall": "#e8e0d0",
+       "wallAlt": "#d2c8b4",
+       "trim": "#a4544c",
+       "floor": "#cdbfa6",
+       "floorAlt": "#b8a98f"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     },
+     {
+      "id": "end",
+      "name": "Moon Town",
+      "look": {
+       "id": "end",
+       "name": "Moonstone",
+       "pattern": "tiles",
+       "wall": "#b295b8",
+       "wallAlt": "#9b7ba3",
+       "trim": "#5f4468",
+       "floor": "#a487ab",
+       "floorAlt": "#8e7095"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "nether",
+      "name": "Ember Town",
+      "look": {
+       "id": "nether",
+       "name": "Ember Brick",
+       "pattern": "bricks",
+       "wall": "#4a4048",
+       "wallAlt": "#3a323a",
+       "trim": "#8f3b2c",
+       "floor": "#3f3740",
+       "floorAlt": "#332c34"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     }
+    ],
+    "things": [
+     {
+      "id": "chest",
+      "name": "Chest",
+      "sprite": "chest",
+      "cost": 40,
+      "size": 40
+     },
+     {
+      "id": "torch",
+      "name": "Torch",
+      "sprite": "torch",
+      "cost": 30,
+      "size": 42
+     },
+     {
+      "id": "potted_plant",
+      "name": "Plant",
+      "sprite": "potted_plant",
+      "cost": 60,
+      "size": 42
+     },
+     {
+      "id": "crafting_table",
+      "name": "Workbench",
+      "sprite": "workbench",
+      "cost": 90,
+      "size": 46
+     },
+     {
+      "id": "cake",
+      "name": "Cake",
+      "sprite": "cake",
+      "cost": 120,
+      "size": 28
+     },
+     {
+      "id": "room_rug",
+      "name": "Rug",
+      "sprite": "room_rug",
+      "cost": 140,
+      "size": 34,
+      "spot": "under"
+     },
+     {
+      "id": "room_lamp",
+      "name": "Lamp",
+      "sprite": "room_lamp",
+      "cost": 160,
+      "size": 74
+     },
+     {
+      "id": "painting",
+      "name": "Painting",
+      "sprite": "painting",
+      "cost": 180,
+      "size": 46,
+      "spot": "wall"
+     },
+     {
+      "id": "room_shelf",
+      "name": "Shelf",
+      "sprite": "room_shelf",
+      "cost": 200,
+      "size": 50,
+      "spot": "wall"
+     },
+     {
+      "id": "bed",
+      "name": "Bed",
+      "sprite": "bed",
+      "cost": 250,
+      "size": 52
+     }
+    ],
+    "looks": [
+     {
+      "id": "cabin",
+      "name": "Cozy Cabin",
+      "cost": 0,
+      "pattern": "planks",
+      "wall": "#c08b4e",
+      "wallAlt": "#a9773f",
+      "trim": "#6f4a28",
+      "floor": "#8f5f36",
+      "floorAlt": "#7c4f2c"
+     },
+     {
+      "id": "oak",
+      "name": "Oak Hall",
+      "cost": 600,
+      "pattern": "planks",
+      "wall": "#d6a969",
+      "wallAlt": "#bb8f52",
+      "trim": "#7a5730",
+      "floor": "#a06e3e",
+      "floorAlt": "#8b5e34"
+     },
+     {
+      "id": "stone",
+      "name": "Stone Keep",
+      "cost": 2000,
+      "pattern": "bricks",
+      "wall": "#9d9d9d",
+      "wallAlt": "#868686",
+      "trim": "#5f5f5f",
+      "floor": "#7a7a7a",
+      "floorAlt": "#6b6b6b"
+     },
+     {
+      "id": "quartz",
+      "name": "Quartz Palace",
+      "cost": 6000,
+      "pattern": "tiles",
+      "wall": "#efeade",
+      "wallAlt": "#dbd4c3",
+      "trim": "#b6ad99",
+      "floor": "#dcd5c4",
+      "floorAlt": "#cac2af"
+     }
+    ]
+   }
   }
  },
  "neon": {
@@ -1598,7 +2052,8 @@ export const THEMES: Record<string, PackedTheme> = {
     "enemies",
     "campaign",
     "tiers",
-    "expeditions"
+    "expeditions",
+    "house"
    ]
   },
   "data": {
@@ -3158,7 +3613,460 @@ export const THEMES: Record<string, PackedTheme> = {
       "emeraldMul": 2
      }
     }
-   ]
+   ],
+   "house": {
+    "towns": [
+     {
+      "id": "plains",
+      "name": "Sunny Village",
+      "look": {
+       "id": "plains",
+       "name": "Grid Pink",
+       "pattern": "planks",
+       "wall": "#2a1b45",
+       "wallAlt": "#ff2d95",
+       "trim": "#00f0ff",
+       "floor": "#1f1238",
+       "floorAlt": "#5a2a7a"
+      },
+      "preset": [
+       {
+        "item": "bed",
+        "x": 0.1,
+        "y": 0.8
+       },
+       {
+        "item": "room_rug",
+        "x": 0.34,
+        "y": 0.95
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.56,
+        "y": 0.86
+       },
+       {
+        "item": "crafting_table",
+        "x": 0.74,
+        "y": 0.95
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.9,
+        "y": 0.92
+       }
+      ]
+     },
+     {
+      "id": "cherry",
+      "name": "Blossom Town",
+      "look": {
+       "id": "cherry",
+       "name": "Candy Glow",
+       "pattern": "planks",
+       "wall": "#4a1840",
+       "wallAlt": "#ff7ad1",
+       "trim": "#ffe14f",
+       "floor": "#35102e",
+       "floorAlt": "#8a2f74"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     },
+     {
+      "id": "desert",
+      "name": "Desert Town",
+      "look": {
+       "id": "desert",
+       "name": "Solar",
+       "pattern": "bricks",
+       "wall": "#4a2a10",
+       "wallAlt": "#ffb347",
+       "trim": "#ff5e2e",
+       "floor": "#351d0a",
+       "floorAlt": "#8a4f1c"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "snowy",
+      "name": "Snowy City",
+      "look": {
+       "id": "snowy",
+       "name": "Ice Wire",
+       "pattern": "tiles",
+       "wall": "#0f2c4a",
+       "wallAlt": "#7ee0ff",
+       "trim": "#ffffff",
+       "floor": "#0a1f36",
+       "floorAlt": "#2a6f9e"
+      },
+      "preset": [
+       {
+        "item": "bed",
+        "x": 0.1,
+        "y": 0.8
+       },
+       {
+        "item": "room_rug",
+        "x": 0.34,
+        "y": 0.95
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.56,
+        "y": 0.86
+       },
+       {
+        "item": "crafting_table",
+        "x": 0.74,
+        "y": 0.95
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.9,
+        "y": 0.92
+       }
+      ]
+     },
+     {
+      "id": "savanna",
+      "name": "Savanna Camp",
+      "look": {
+       "id": "savanna",
+       "name": "Amber Wire",
+       "pattern": "planks",
+       "wall": "#3d2414",
+       "wallAlt": "#ff8d3a",
+       "trim": "#ffe14f",
+       "floor": "#2b180c",
+       "floorAlt": "#7a4622"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "mushroom",
+      "name": "Toadstool Town",
+      "look": {
+       "id": "mushroom",
+       "name": "Glow Spore",
+       "pattern": "tiles",
+       "wall": "#2c1a3d",
+       "wallAlt": "#c76bff",
+       "trim": "#39ff14",
+       "floor": "#20122e",
+       "floorAlt": "#5e358a"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     },
+     {
+      "id": "end",
+      "name": "Moon Town",
+      "look": {
+       "id": "end",
+       "name": "Moon Wire",
+       "pattern": "tiles",
+       "wall": "#241f45",
+       "wallAlt": "#a99bff",
+       "trim": "#e8b8ff",
+       "floor": "#191533",
+       "floorAlt": "#4d4491"
+      },
+      "preset": [
+       {
+        "item": "room_shelf",
+        "x": 0.16,
+        "y": 0.7
+       },
+       {
+        "item": "chest",
+        "x": 0.3,
+        "y": 0.93
+       },
+       {
+        "item": "room_rug",
+        "x": 0.5,
+        "y": 0.96
+       },
+       {
+        "item": "painting",
+        "x": 0.66,
+        "y": 0.66
+       },
+       {
+        "item": "bed",
+        "x": 0.86,
+        "y": 0.82
+       }
+      ]
+     },
+     {
+      "id": "nether",
+      "name": "Ember Town",
+      "look": {
+       "id": "nether",
+       "name": "Ember Wire",
+       "pattern": "bricks",
+       "wall": "#3a0f18",
+       "wallAlt": "#ff3b3b",
+       "trim": "#ff9d3c",
+       "floor": "#280a10",
+       "floorAlt": "#7a1f2c"
+      },
+      "preset": [
+       {
+        "item": "cake",
+        "x": 0.22,
+        "y": 0.92
+       },
+       {
+        "item": "torch",
+        "x": 0.4,
+        "y": 0.72
+       },
+       {
+        "item": "room_rug",
+        "x": 0.56,
+        "y": 0.96
+       },
+       {
+        "item": "room_lamp",
+        "x": 0.78,
+        "y": 0.88
+       },
+       {
+        "item": "potted_plant",
+        "x": 0.92,
+        "y": 0.94
+       }
+      ]
+     }
+    ],
+    "things": [
+     {
+      "id": "chest",
+      "name": "Chest",
+      "sprite": "chest",
+      "cost": 40,
+      "size": 40
+     },
+     {
+      "id": "torch",
+      "name": "Torch",
+      "sprite": "torch",
+      "cost": 30,
+      "size": 42
+     },
+     {
+      "id": "potted_plant",
+      "name": "Plant",
+      "sprite": "potted_plant",
+      "cost": 60,
+      "size": 42
+     },
+     {
+      "id": "crafting_table",
+      "name": "Workbench",
+      "sprite": "workbench",
+      "cost": 90,
+      "size": 46
+     },
+     {
+      "id": "cake",
+      "name": "Cake",
+      "sprite": "cake",
+      "cost": 120,
+      "size": 28
+     },
+     {
+      "id": "room_rug",
+      "name": "Rug",
+      "sprite": "room_rug",
+      "cost": 140,
+      "size": 34,
+      "spot": "under"
+     },
+     {
+      "id": "room_lamp",
+      "name": "Lamp",
+      "sprite": "room_lamp",
+      "cost": 160,
+      "size": 74
+     },
+     {
+      "id": "painting",
+      "name": "Painting",
+      "sprite": "painting",
+      "cost": 180,
+      "size": 46,
+      "spot": "wall"
+     },
+     {
+      "id": "room_shelf",
+      "name": "Shelf",
+      "sprite": "room_shelf",
+      "cost": 200,
+      "size": 50,
+      "spot": "wall"
+     },
+     {
+      "id": "bed",
+      "name": "Bed",
+      "sprite": "bed",
+      "cost": 250,
+      "size": 52
+     }
+    ],
+    "looks": [
+     {
+      "id": "cabin",
+      "name": "Cozy Glow",
+      "cost": 0,
+      "pattern": "planks",
+      "wall": "#2a1b45",
+      "wallAlt": "#a64bff",
+      "trim": "#ff4fd8",
+      "floor": "#1f1238",
+      "floorAlt": "#4b2a80"
+     },
+     {
+      "id": "oak",
+      "name": "Lime Hall",
+      "cost": 600,
+      "pattern": "planks",
+      "wall": "#12331a",
+      "wallAlt": "#39ff14",
+      "trim": "#ffe14f",
+      "floor": "#0c2412",
+      "floorAlt": "#246b35"
+     },
+     {
+      "id": "stone",
+      "name": "Steel Keep",
+      "cost": 2000,
+      "pattern": "bricks",
+      "wall": "#262b36",
+      "wallAlt": "#7f8ea8",
+      "trim": "#00f0ff",
+      "floor": "#1a1e27",
+      "floorAlt": "#4a566b"
+     },
+     {
+      "id": "quartz",
+      "name": "White Light",
+      "cost": 6000,
+      "pattern": "tiles",
+      "wall": "#e9ecff",
+      "wallAlt": "#b9c0ff",
+      "trim": "#ff4fd8",
+      "floor": "#cfd4f5",
+      "floorAlt": "#a7aeea"
+     }
+    ]
+   }
   }
  }
 };

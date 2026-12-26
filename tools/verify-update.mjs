@@ -306,7 +306,14 @@ async function main() {
       // cache reads and controllerchange all use the native browser APIs.
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.locator('#btnApplyUpdate').waitFor()
-      const waiting = await inspect(page)
+      // The old page shows its button from the worker's own "installed" event.
+      // WebKit can send that a moment before this page's registration.waiting is
+      // filled in, so look again for up to five seconds. Never getting there fails.
+      let waiting = await inspect(page)
+      for (const end = Date.now() + 5000; waiting.waiting !== 'installed' && Date.now() < end;) {
+        await new Promise(done => setTimeout(done, 50))
+        waiting = await inspect(page)
+      }
       assert.equal(waiting.waiting, 'installed')
       assert.equal(waiting.origin, firstBefore.origin, 'update reloaded before consent')
       assert.equal(waiting.version, `v${legacyVersion}`)

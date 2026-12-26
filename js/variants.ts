@@ -13,10 +13,7 @@ import { contentKey } from './atlaskey.ts';
 // the rainbow cape cycles through these at runtime rather than holding a palette
 const RAINBOW = ['#ff5545', '#ffd94d', '#2eff70', '#3fa9ff', '#c76bff'];
 const RETIRED_ART = new Set([
-  'head_villager', 'villager_body', 'pm_torso', 'pm_arm', 'pm_leg',
-  'room_window', 'room_door', 'room_rug', 'room_shelf', 'room_lamp',
-  'crafting_table', 'torch', 'potted_plant', 'painting', 'bed', 'cake',
-  'ui_sofa', 'ui_lock',
+  'head_villager', 'villager_body', 'ui_lock',
 ]);
 
 
@@ -40,6 +37,8 @@ export function enumerateVariants(cfg: {SKINS?: Pick<Skin, 'id' | 'body' | 'pale
     want('runner_back', skin.palette);
     want(skin.body || 'runner_body_front', skin.palette);
     for (const unit of (TIERS.units || [])) want('runner_back', { ...skin.palette, b: unit.boots });
+    // friends in the house are drawn in parts so their arms and legs can swing
+    for (const part of ['pm_torso', 'pm_arm', 'pm_leg']) want(part, skin.palette);
   }
 
   // capes, including the colours the rainbow one cycles through

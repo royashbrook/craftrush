@@ -366,16 +366,16 @@ function defaultSave(): Save {
     expedition: { lastDay: null, streak: 0 },
     inventory: { blazeRods: 0, obsidian: 0, enderEyes: 0, elytra: 0, trims: 0, witherSkulls: 0 },
     campaign: { done: [] },
-    // Retired v1.7 fields remain additive defaults so importing an older save
-    // never discards data. Nothing in the current product reads or advances
-    // them; git history is the only route back to those systems.
+    // The v1.7 village fields remain additive defaults so importing an older save
+    // never discards data. js/house.ts reads the houses among them. Nothing pays
+    // out `home` or advances `mine`.
     home: { villagers: { farmer: 0, miner: 0, fisher: 0, trader: 0, librarian: 0 }, lastCollect: 0 },
     mine: { depth: 0, energy: 60, energyTs: 0, pickaxe: 'wood' },
     roomTiersOwned: ['cabin'],
     music: true, sfx: true,   // music and effects toggle independently
     decorOwned: {},   // furniture bought but not currently placed (the bin refills this)
-    // Keep the old world payload opaque. Rebuilding it would mutate a retired
-    // system during an otherwise harmless load.
+    // Loading keeps the old world exactly as it is. js/house.ts works out what to
+    // show from it and stores a house only when a player changes something.
     world: null,
     // A short idempotency window for engine results. Additive only: old saves
     // receive the default and keep every existing field.
@@ -386,8 +386,8 @@ function defaultSave(): Save {
 
 function normalizeSave(value: Record<string, unknown>): Save {
   const def = defaultSave();
-  // Active additive records gain new defaults. Retired home/mine/world payloads
-  // remain opaque, so an update does not rewrite a system no longer in use.
+  // Active additive records gain new defaults. The old home/mine/world payloads
+  // are left alone, so an update never rewrites a village.
   const save = { ...def, ...value } as Save;
   for (const key of ['stats', 'cosmetics', 'inventory', 'campaign', 'expedition'] as const) {
     if (record(value[key])) Object.assign(save, { [key]: { ...def[key], ...value[key] } });

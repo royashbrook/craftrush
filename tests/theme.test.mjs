@@ -85,13 +85,25 @@ test('every theme in the repo loads and carries what the engine needs', () => {
   for (const id of themes) {
     const t = JSON.parse(readFileSync(new URL(`../themes/${id}/theme.json`, import.meta.url), 'utf8'));
     assert.ok(t.name, `${id} has a name`);
-    for (const part of ['biomes', 'skins', 'cosmetics', 'enemies', 'campaign']) {
+    for (const part of ['biomes', 'skins', 'cosmetics', 'enemies', 'campaign', 'house']) {
       assert.ok(t.data.includes(part), `${id} ships ${part}`);
       assert.doesNotThrow(
         () => JSON.parse(readFileSync(new URL(`../themes/${id}/${part}.json`, import.meta.url), 'utf8')),
         `${id}/${part}.json parses`);
     }
   }
+});
+
+test('every theme has the same house ids and prices, whatever it paints them', () => {
+  const house = (id) => JSON.parse(readFileSync(new URL(`../themes/${id}/house.json`, import.meta.url), 'utf8'));
+  const shape = (h) => ({
+    towns: h.towns.map((t) => [t.id, t.look.id, t.preset]),
+    things: h.things.map((t) => [t.id, t.cost, t.size]),
+    looks: h.looks.map((l) => [l.id, l.cost]),
+  });
+  const themes = readdirSync(new URL('../themes/', import.meta.url), { withFileTypes: true })
+    .filter((d) => d.isDirectory()).map((d) => d.name);
+  for (const id of themes) assert.deepEqual(shape(house(id)), shape(house('craft')), id);
 });
 
 test('every theme maps the three directed biome identities the same way', () => {

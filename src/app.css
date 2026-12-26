@@ -62,6 +62,8 @@
     --gates-line: #d39b24;
     --gates-bg: linear-gradient(145deg, #82601b, #3d301b);
     --gates-caption: #ffe68a;
+    --home-line: #4f9a4a;
+    --home-bg: linear-gradient(145deg, #3c7440, #22382a);
     --legacy-bg: rgba(29,70,83,0.72);
     --gold-wash: rgba(255,217,77,0.1);
     --expedition-bg: rgba(40,32,10,0.55);
@@ -180,6 +182,8 @@
     --streak: #ff8d3a;
     --quest-bg: rgba(10,30,40,0.55);
     --cyan-line: rgba(126,224,255,0.35);
+    --home-line: #8a4fd0;
+    --home-bg: linear-gradient(145deg, #5b2f8f, #2a1b45);
     --shop-preview-bg: rgba(58,52,68,0.72);
     --golem: #b0332a;
     --golem-ready: #e04a3f;
@@ -279,6 +283,7 @@
   .rowBtn { display: flex; align-items: center; gap: 10px; text-align: left; }
   .rowBtn .icon { flex: 0 0 auto; }
 
+  /* the two ways to run get the width. the house has a low row of its own under them */
   #modeLaunchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; width: 100%; }
   .modeLaunch { min-width: 0; min-height: 82px; border: 3px solid var(--line); padding: 7px 4px;
     cursor: pointer; font-family: var(--font-ui); display: flex; flex-direction: column; align-items: center;
@@ -289,7 +294,10 @@
   .modeLaunch.gates { border-color: var(--gates-line);
     background: var(--gates-bg); }
   .modeLaunch:active { transform: translateY(2px); box-shadow: var(--shadow-launch-pressed); }
-  .modeLaunchIcon { width: 34px; height: 34px; image-rendering: pixelated; }
+  .modeLaunchIcon { flex: 0 0 auto; width: 34px; height: 34px; image-rendering: pixelated; }
+  #modeLaunchers .modeLaunch.home { grid-column: 1 / -1; min-height: 44px; flex-direction: row; gap: 8px; padding: 2px 4px;
+    border-color: var(--home-line); background: var(--home-bg); }
+  .modeLaunch.home .modeLaunchIcon { width: 26px; height: 26px; }
   .modeLaunch span { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .modeLaunch strong { font-size: 12px; line-height: 1; letter-spacing: 0.2px;
     text-shadow: var(--text-shadow-2); white-space: nowrap; }
@@ -310,9 +318,18 @@
   #menu.tight .panel { gap: 5px; padding-top: 8px; padding-bottom: 8px; }
   #menu.tight #questCard { gap: 4px; padding: 6px; }
   #menu.tight #btnQuestReplay { padding: 5px 8px; font-size: 11px; }
-  #menu.tight .modeLaunch { min-height: 56px; flex-direction: row; gap: 4px; }
+  /* the picture stays above its words: side by side they need more width than a small phone has */
+  #menu.tight .modeLaunch { min-height: 56px; }
+  #menu.compact .modeLaunch.home { min-height: 44px; }
   #menu.tight .modeLaunchIcon { width: 24px; height: 24px; }
+  #menu.tight { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+  #menu.tight #expCard { gap: 5px; padding: 6px; }
   #menu.tight .modeLaunch small { display: none; }
+  /* a phone on its side leaves the menu a column too narrow for three names in a row */
+  @media (max-height: 480px) {
+    #modeLaunchers { grid-template-columns: minmax(0, 1fr); }
+    #menu.tight .modeLaunch { min-height: 44px; flex-direction: row; }
+  }
 
   #legacyRestore { display: grid; grid-template-columns: minmax(0, 1fr) auto;
     align-items: center; gap: 4px 8px; width: 100%;
@@ -446,6 +463,9 @@
     #modeDesc { display: none; }
     #expDesc, #questDesc { display: none; }
     #expBody { gap: 7px; }
+    /* the house row fits in what the edges give up, so the play buttons keep their size */
+    #menu { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+    #menu .panel { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
     .mcbtn { padding: 9px 14px; font-size: 15px; }
   }
 
@@ -485,6 +505,85 @@
     line-height: 1.1; text-align: center; text-overflow: ellipsis; text-shadow: var(--text-shadow-1); white-space: nowrap; }
   .skinTag { min-height: 10px; color: var(--good); font-size: 9px; font-weight: 900;
     line-height: 1.1; text-align: center; text-shadow: var(--text-shadow-1); white-space: nowrap; }
+  /* the house: the room takes everything the tray and buttons do not. upright, those
+     sit under the room; on a wide screen they sit beside it, so the room keeps its height */
+  #house { padding: 0; gap: 0; align-items: stretch; justify-content: flex-start; background: var(--surface); }
+  #stage.inHouse { background: var(--surface); }
+  #stage.inHouse #gameCanvas { visibility: hidden; }   /* it is not drawn while the house is open */
+  /* a waiting update gets a strip of its own, or it would lie over the house arrows */
+  #stage.inHouse:has(#updateBanner) #house { padding-top: 64px; }
+  #stage.inHouse #updateBanner { top: calc(var(--bar-top) + 2px); }
+  #houseView { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; }
+  /* isolated, so nothing standing in the room can stack over the arrows above it */
+  #houseScene { position: absolute; inset: 0; isolation: isolate; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
+    touch-action: pan-x; scrollbar-width: none; cursor: grab; }
+  #houseScene::-webkit-scrollbar { display: none; }
+  .houseRoom { position: relative; height: 100%; overflow: hidden; }
+  .houseBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .houseItem { position: absolute; display: flex; align-items: flex-end; justify-content: center; touch-action: none; cursor: grab;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% + var(--dy, 0px))); }
+  .houseItem.dragging { z-index: 2000 !important; cursor: grabbing; }
+  .houseArt { flex: 0 0 auto; display: block; image-rendering: pixelated; pointer-events: none; }
+  .houseItem.chosen { background: var(--nav-sel-bg); outline: 3px dashed var(--accent); outline-offset: 0; }
+
+  .houseBtn { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 4px 8px; border: 2px solid var(--line); background: var(--surface-tile); color: var(--ink); cursor: pointer;
+    font: 900 13px/1.1 var(--font-ui); text-shadow: var(--text-shadow-1); box-shadow: var(--bevel-card); }
+  .houseBtn .icon { flex: 0 0 auto; }
+  .houseBtn.sel { background: var(--blue); }
+  .houseBtn.buy { flex: 0 0 auto; background: var(--btn-primary); font-size: 16px; padding: 4px 12px; }
+  .houseBtn.play { background: var(--btn-expedition); }
+  #houseSign { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3;
+    display: flex; max-width: calc(100% - 12px); }
+  #houseName { min-width: 0; overflow: hidden; white-space: nowrap; }
+  #houseName.plain { min-height: 36px; cursor: default; pointer-events: none; }
+  .houseBtn.next .icon { transform: scaleX(-1); }
+  #houseVillagers { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+    max-width: calc(100% - 12px); padding: 5px 10px; border: 2px solid var(--line); background: var(--surface-panel);
+    color: var(--gold); font-size: 12px; font-weight: 900; text-align: center; }
+
+  #houseSide { position: relative; flex: 0 0 auto; border-top: 3px solid var(--line); background: var(--surface-raised); }
+  #houseTools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 620px; margin: 0 auto; padding: 6px; }
+  #houseTools .houseBtn { min-height: 60px; font-size: 14px; }
+  #houseTools .icon { width: 36px; height: 36px; }
+  @media (max-width: 380px) {
+    #houseTools .houseBtn { flex-direction: column; gap: 1px; padding: 2px; }
+    #houseTools .icon { width: 32px; height: 32px; }
+  }
+  #houseTray { display: flex; flex-direction: column; height: min(300px, 44vh); }
+  #houseBar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 6px; }
+  .houseSay { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--ink);
+    font-size: 14px; font-weight: 900; line-height: 1.2; }
+  #houseShort { color: var(--gold); }
+  #houseBar .houseBtn .icon { width: 28px; height: 28px; }
+  #btnTrayClose { margin-left: auto; }
+  #houseCards { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); align-content: start; gap: 6px; padding: 0 6px 8px; }
+  .houseCard { min-width: 0; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+    padding: 5px 2px; border: 2px solid var(--line); background: var(--surface-tile); color: var(--ink); cursor: pointer;
+    font: 900 12px/1.1 var(--font-ui); text-shadow: var(--text-shadow-1); box-shadow: var(--bevel-card); }
+  .houseCard.sel { background: var(--blue); }
+  .houseCard.on, .houseCard.have { box-shadow: var(--bevel-card-equipped); }
+  .houseCard.poor .cardArt, .houseCard.poor .cardPaint { opacity: 0.5; }
+  .cardArt { flex: 1 1 0; min-height: 56px; max-width: 90%; object-fit: contain; image-rendering: pixelated; }
+  .cardPaint { flex: 1 1 0; min-height: 52px; width: 84%; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .cardName { flex: 0 0 auto; width: 100%; text-align: center; }
+  .cardTag { min-height: 13px; color: var(--good); white-space: nowrap; }
+  .houseCard.poor .cardTag, .houseCard.shop .cardTag { color: var(--gold); }
+  .houseCard.shop { border-color: var(--gold); background: var(--surface-sunk); }
+  #houseBox { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px;
+    background: var(--surface-sunk); color: var(--ink); font-size: 16px; font-weight: 900; text-shadow: var(--text-shadow-2); }
+  #houseBox.hot { background: var(--btn-primary); }
+  .boxArt { width: 52px; height: 48px; image-rendering: pixelated; }
+  @media (orientation: landscape) {
+    #house { flex-direction: row; }
+    #houseSide { border-top: 0; border-left: 3px solid var(--line); }
+    #houseTools { grid-template-columns: 84px; align-content: center; height: 100%; }
+    #houseTools .houseBtn { flex-direction: column; min-height: 72px; }
+    #houseTray { width: clamp(300px, 36vw, 380px); height: 100%; }
+    #houseBox { flex-direction: column; text-align: center; }
+  }
+
   #shopEmpty { color: var(--ink-faint); font-size: 11px; font-weight: 900; text-align: center; padding: 20px 4px; }
   button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
     outline: 3px solid var(--gold); outline-offset: -3px;

@@ -618,13 +618,14 @@ test('pause and resume work', async ({ page }) => {
   expect(await page.evaluate(() => CR.game.paused)).toBe(false);
 });
 
-test('the focused bottom navigation exposes Play, Shop, and Settings', async ({ page }) => {
+test('the focused bottom navigation exposes Play, Shop, House, and Settings', async ({ page }) => {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto('/');
-  await expect(page.locator('.navTab')).toHaveCount(3);
+  await expect(page.locator('.navTab')).toHaveCount(4);
+  await expect(page.locator('.navTab[data-tab="house"]')).toBeVisible();
   await expect(page.locator('.navTab[data-tab="play"]')).toBeVisible();
   await expect(page.locator('.navTab[data-tab="settings"]')).toBeVisible();
   await page.click('.navTab[data-tab="shop"]');
