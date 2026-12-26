@@ -5,9 +5,10 @@
 //  - Looking never writes. Who is out on the street is worked out from the counts
 //    an old save holds, and those counts are never changed.
 //  - Villagers earn nothing. `home.lastCollect` is not even read here.
-//  - Buying is the only write: the new house, and the emeralds for it.
+//  - Buying is the only write: the new house, the emeralds for it, and where they
+//    live if that would have changed.
 import type { FolkDef, Look, Outside, Palette, Save, StreetLook } from '../types/craftrush.d.ts';
-import { TOWNS, listHouses, openSlot, type Bought, type HouseRef } from './house.ts';
+import { TOWNS, currentHouse, goToHouse, listHouses, openSlot, type Bought, type HouseRef } from './house.ts';
 import { record } from './pwa-safety.ts';
 import { THEME } from './theme.ts';
 
@@ -99,6 +100,7 @@ export function buyHouse(save: Save, townId: string): Bought {
   const home = homeOf(townId);
   if (!town || !home || town.price === null) return 'no';
   if (save.emeralds < town.price) return 'poor';
+  const lives = currentHouse(save);
   // The free house is only worked out until something in it changes. It has to be
   // stored first, or the new one would take its place.
   const rows = town.houses.filter((h) => h.key !== 'playroom');
@@ -106,6 +108,8 @@ export function buyHouse(save: Save, townId: string): Bought {
   const index = rows.reduce((next, h) => Math.max(next, h.index + 1), 0);
   openSlot(save, { key: `${townId}/${index}`, town: townId, index, name: home.name, look: home.look });
   save.emeralds -= town.price;
+  // home is the first house on the list until the save says which, and the new one can come before it
+  if (currentHouse(save).key !== lives.key) goToHouse(save, lives);
   return 'ok';
 }
 

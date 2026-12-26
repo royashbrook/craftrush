@@ -50,12 +50,13 @@ for (const [name, { save: old, houses: count, raw = JSON.stringify(old) }] of Ob
       save.emeralds = price + 7;
       const want = clone(save);
       const home = H.TOWNS.find((t) => t.id === id);
-      const writes = [];
+      const writes = [], lives = H.currentHouse(save).key;
       const { setItem } = localStorage;
       localStorage.setItem = (k, v) => { writes.push(k); setItem(k, v); };
       assert.equal(V.buyHouse(save, id), 'ok');
       assert.equal(persistSave(save), true);
       assert.deepEqual(writes, [KEY], 'one write');
+      assert.equal(H.currentHouse(save).key, lives, 'and they live where they did');
 
       want.emeralds = 7;
       want.world ??= { town: 'plains', house: 0, carry: null, towns: {} };
@@ -64,6 +65,8 @@ for (const [name, { save: old, houses: count, raw = JSON.stringify(old) }] of Ob
       const flat = H.listHouses(device(raw)).some((h) => h.key === 'playroom');
       if (!town.houses.length && !(flat && id === 'plains')) town.houses.push(furnished(home));   // the free one, until now only worked out
       town.houses.push(furnished(home));
+      // someone whose only home is the old playroom: the new house is listed before it, so the save says where they live
+      if (flat && id === 'plains' && town.houses.length === 1) Object.assign(want, { lastHouse: 'playroom', hadPlayroom: true });
       const bytes = JSON.stringify(save);
       assert.deepEqual(clone(save), want);
       for (const key of Object.keys(want)) assert.equal(JSON.stringify(save[key]), JSON.stringify(want[key]), key);
@@ -197,7 +200,100 @@ test('the old playroom stands first, and a new house still goes on the end', () 
   flat.emeralds = 500;
   assert.equal(V.buyHouse(flat, 'plains'), 'ok');
   assert.deepEqual(V.streetOf(flat)[0].houses.map((h) => h.key), ['playroom', 'plains/0']);
-  assert.equal(flat.lastHouse, undefined, 'and they still live where they did');
+  assert.equal(H.currentHouse(flat).key, 'playroom', 'and they still live where they did');
+});
+
+const real = (file) => readFileSync(new URL(`fixtures/real-old-saves/${file}.json`, import.meta.url), 'utf8');
+/** Playrooms people used: never painted, painted, and as the old versions left them. */
+const PLAYROOMS = {
+  'never painted': JSON.stringify({ ...OPENS['one flat playroom'].save, roomTier: 'cabin' }),
+  painted: JSON.stringify(OPENS['one flat playroom'].save),
+  'real, friends and no furniture': real('playmates-played'),
+  'real, painted': real('furniture-played'),
+};
+function emptyOut(save, ref) {
+  while (H.thingsIn(save, ref).length) assert.ok(H.putThingAway(save, ref, 0));
+  while (H.friendsIn(save, ref).length) assert.ok(H.putFriendAway(save, ref, 0));
+}
+const keysOf = (save) => V.streetOf(save).flatMap((t) => t.houses.map((h) => h.key));
+
+for (const [name, raw] of Object.entries(PLAYROOMS)) {
+  test(`a playroom, ${name}: buying a house does not move them out, here or after a reload`, () => {
+    const save = device(raw);
+    save.emeralds = 5000;
+    for (let n = 0; n < 3; n++) {
+      assert.equal(V.buyHouse(save, 'plains'), 'ok');
+      assert.equal(H.currentHouse(save).key, 'playroom');
+      persistSave(save);
+      assert.equal(H.currentHouse(loadSave()).key, 'playroom');
+    }
+  });
+
+  for (const when of ['before', 'after']) {
+    test(`a playroom, ${name}: emptied ${when} they buy a house, it stays on the street and the price does not fall`, () => {
+      let save = device(raw);
+      save.emeralds = 5000;
+      const [playroom] = H.listHouses(save);
+      if (when === 'before') emptyOut(save, playroom);
+      assert.equal(V.buyHouse(save, 'plains'), 'ok');
+      if (when === 'after') emptyOut(save, playroom);
+      const there = (what) => {
+        assert.deepEqual(keysOf(save), ['playroom', 'plains/0'], what);
+        assert.deepEqual(H.listHouses(save).map((h) => h.key).sort(), ['plains/0', 'playroom'], what);
+        assert.equal(V.streetOf(save)[0].price, 900, what);
+      };
+      there('at once');
+      H.goToHouse(save, H.listHouses(save).find((h) => h.key === 'plains/0'));
+      there('from next door');
+      persistSave(save);
+      save = loadSave();
+      there('after a reload');
+      const code = exportSave(save);
+      device(null);
+      save = importSave(code);
+      there('on a new device');
+      // an older copy of the game may leave anything here
+      for (const last of ['plains/0', 'playroom', 'nowhere/3', '', 7, null, undefined]) {
+        save.lastHouse = last;
+        there(`lastHouse is ${last}`);
+      }
+    });
+  }
+}
+
+test('a playroom emptied in an earlier version, where nothing says so but where they are, stays too', () => {
+  const save = device(JSON.stringify({ ...JSON.parse(PLAYROOMS['never painted']), playmates: [], decor: [], lastHouse: 'playroom', emeralds: 5000 }));
+  assert.deepEqual(keysOf(save), ['playroom']);
+  assert.equal(V.buyHouse(save, 'plains'), 'ok');
+  H.goToHouse(save, H.listHouses(save).find((h) => h.key === 'plains/0'));
+  assert.deepEqual(keysOf(save), ['playroom', 'plains/0']);
+  assert.equal(V.streetOf(save)[0].price, 900);
+});
+
+test('someone who never had a playroom, or never used it, has one house and gets no playroom out of anything they do', () => {
+  for (const [who, raw] of [['new', null], ['nobody used it', JSON.stringify(OPENS['a flat playroom nobody used'].save)]]) {
+    const save = device(raw);
+    save.emeralds = 5000;
+    assert.deepEqual(keysOf(save), ['plains/0'], who);
+    emptyOut(save, H.currentHouse(save));
+    assert.deepEqual(keysOf(save), ['plains/0'], `${who}, emptied`);
+    V.buyHouse(save, 'plains');
+    for (const h of H.listHouses(save)) { H.goToHouse(save, h); emptyOut(save, h); }
+    H.goToHouse(save, H.listHouses(save)[0]);
+    assert.deepEqual(keysOf(save), ['plains/0', 'plains/1'], `${who}, after a purchase`);
+    assert.equal(V.streetOf(save)[0].price, 900, who);
+  }
+});
+
+test('a playroom that v1.7.2 has made into a town house is not shown a second time', () => {
+  const save = device(PLAYROOMS['never painted']);
+  save.emeralds = 5000;
+  V.buyHouse(save, 'plains');
+  emptyOut(save, H.currentHouse(save));
+  // what that version does to such a save
+  for (const key of ['playmates', 'decor', 'roomTier']) delete save[key];
+  assert.deepEqual(keysOf(save), ['plains/0']);
+  assert.equal(H.currentHouse(save).key, 'plains/0');
 });
 
 test('the street fits every screen: big houses, whole pixels, and always more to one side or all of it in sight', () => {

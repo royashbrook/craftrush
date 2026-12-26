@@ -12,7 +12,7 @@
 //  - Nothing is thrown away. Furniture goes back in `decorOwned`, friends go to
 //    `friendsAway`, and both come out again.
 //
-// `friendsAway` and `lastHouse` are new keys. An older copy of the game ignores
+// `friendsAway`, `lastHouse` and `hadPlayroom` are new keys. An older copy of the game ignores
 // and keeps keys it does not know, so a save can go back and forth.
 import type { Look, Save, Thing, Town } from '../types/craftrush.d.ts';
 import { COSMETICS, SKINS } from './config.ts';
@@ -65,10 +65,12 @@ function townRecords(save: Save): Rec {
 
 function hasPlayroom(save: Save) {
   // The first saves with a playroom were born with an empty one. Those players get
-  // the furnished house instead, unless they had bought it a look. `lastHouse` keeps
-  // the playroom on the list after everything in it has been put away.
-  return save.lastHouse === PLAYROOM || list(save.playmates).length > 0 || list(save.decor).length > 0
-    || LOOKS.some((l) => l.cost && l.id === save.roomTier);
+  // the furnished house instead, unless they had bought it a look. An emptied playroom
+  // looks the same as one of those, so `hadPlayroom` says that it was theirs. v1.7.2 makes
+  // it a town house and takes its keys away, and then there is none to show.
+  const kept = [save.playmates, save.decor, save.roomTier].some((v) => v !== undefined);
+  return (kept && (save.hadPlayroom === true || save.lastHouse === PLAYROOM))
+    || list(save.playmates).length > 0 || list(save.decor).length > 0 || LOOKS.some((l) => l.cost && l.id === save.roomTier);
 }
 
 function lookOf(id: unknown, town: string): Look {
@@ -126,6 +128,7 @@ export function currentHouse(save: Save, houses = listHouses(save)): HouseRef {
 
 /** Remember which house they went to, in a key of our own: the old pointer stays as it was. */
 export function goToHouse(save: Save, ref: HouseRef) {
+  if (ref.key === PLAYROOM || save.lastHouse === PLAYROOM) save.hadPlayroom = true;
   save.lastHouse = ref.key;
 }
 

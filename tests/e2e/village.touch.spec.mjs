@@ -13,6 +13,8 @@ async function openStreet(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(({ key, raw }) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, raw); }, { key: KEY, raw: JSON.stringify(FULL) });
   await page.goto('/');
+  await expect(page.locator('#btnVillage')).toBeVisible();
+  const before = await page.evaluate((key) => localStorage.getItem(key), KEY);   // on the menu, before the street can store anything
   await page.locator('#btnVillage').tap();
   await expect(page.locator('#street')).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
@@ -30,14 +32,13 @@ async function openStreet(page) {
     await send('touchEnd', []);
   };
   await settled(page);
-  return { send, drag };
+  return { send, drag, before };
 }
 const scrolled = (page) => page.locator('#street').evaluate((el) => Math.round(el.scrollLeft));
 const left = async (page, selector) => (await page.locator(selector).first().boundingBox());
 
 test('a finger pans the street from anywhere: a house, a villager, the sky, and none of them is pressed', async ({ page }) => {
-  const { drag } = await openStreet(page);
-  const before = await page.evaluate((key) => localStorage.getItem(key), KEY);
+  const { drag, before } = await openStreet(page);
   const middle = (b) => [b.x + b.width / 2, b.y + b.height / 2];
   const spots = { house: middle(await left(page, '[data-house="end/0"]')), sky: [200, 200] };
   for (const [what, at] of Object.entries(spots)) {
@@ -85,8 +86,7 @@ test('a finger that drags up or down over a house does nothing', async ({ page }
 });
 
 test('a second finger on the street changes nothing about the first', async ({ page }) => {
-  const { send } = await openStreet(page);
-  const before = await page.evaluate((key) => localStorage.getItem(key), KEY);
+  const { send, before } = await openStreet(page);
   await send('touchStart', [[200, 300, 1]]);
   await send('touchStart', [[200, 300, 1], [90, 520, 2]]);
   await send('touchMove', [[190, 300, 1], [100, 520, 2]]);

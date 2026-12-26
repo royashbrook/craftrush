@@ -55,8 +55,12 @@ save. There is no migration. A town's id never changes, even when its name does.
 
 - **Reading never writes.** The free first house is worked out on the fly and is
   stored the first time something in it changes.
-- **Two new keys**, both optional: `lastHouse` is the house they were last in, and
-  `friendsAway` holds friends who were put away, dressed as they were. The old
+- **Three new keys**, all optional: `lastHouse` is the house they were last in,
+  `friendsAway` holds friends who were put away, dressed as they were, and `hadPlayroom`
+  says that the old flat playroom was theirs. An emptied playroom looks just like one that
+  nobody ever used, so this is stored when they go in to it, leave it or change something in
+  it, always together with `lastHouse`. A playroom emptied by the old July versions themselves
+  has no such sign. It counts as never used, and its owner has the furnished house. The old
   pointer (`world.town`, `world.house`) is only read, because it also says where a
   friend in `world.carry` is waiting. That friend moves in when first touched.
 - **Adding stops** at 60 things and 24 friends in a house, which is under 16 KB of
@@ -84,7 +88,9 @@ theme data in `themes/<id>/house.json`.
   In the house, Village goes out again, and so does Back for someone who came in by the door.
 - **One write.** `buyHouse` adds the house and takes the emeralds, then the save is stored
   once. The free first house is stored just before the new one if it never was, or the new
-  one would take its place. The record is the one the old village wrote. Going in to
+  one would take its place. The record is the one the old village wrote. If the new house
+  would come before the one they live in, which only happens to an old playroom, the same
+  write says where they live. Going in to
   another house remembers it in `lastHouse`, as the arrows do; going in to the same one
   writes nothing.
 - **Who is out.** Up to eight villagers a town, one of every kind first, and the sign gives the
@@ -93,7 +99,8 @@ theme data in `themes/<id>/house.json`.
   drawn and nothing is stored.
 - **One limit from an older version.** v1.7.2 folds a flat playroom into the first house of the
   first town. A house bought by someone who has only that playroom is that first house, so
-  going back to v1.7.2 would show the playroom in its place. Every town house is safe.
+  going back to v1.7.2 would show the playroom in its place, without what was put in the new
+  house. Every other town house is safe.
 - **Tiles.** Each house is a small canvas of its own, drawn when the street opens or changes
   and not again. `streetSize` keeps a tile a whole number of screen pixels wide, or thin
   seams show between them.

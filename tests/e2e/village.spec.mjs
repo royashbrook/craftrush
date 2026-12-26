@@ -148,6 +148,68 @@ test('a whole old village is on the street, town by town, and walking all of it 
   expect(problems).toEqual([]);
 });
 
+for (const [who, save] of [['a new player', null], ['a whole old village', FULL], ['an old playroom', OPENS['one flat playroom'].save]]) {
+  test(`${who}: opening the street, panning it and tapping about on it stores nothing at all`, async ({ page }) => {
+    await openGame(page, save && JSON.stringify(save));
+    // read on the menu, before there is a street to store anything
+    const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+    const before = await all();
+    await page.evaluate(() => {
+      window.stores = [];
+      for (const name of ['setItem', 'removeItem', 'clear']) {
+        const was = Storage.prototype[name];
+        Storage.prototype[name] = function (...a) { window.stores.push([name, a[0]]); return was.apply(this, a); };
+      }
+    });
+    const nothing = async (what) => {
+      expect(await page.evaluate(() => window.stores), what).toEqual([]);
+      expect(await all(), what).toBe(before);
+    };
+    await page.locator('#btnVillage').press('Enter');
+    await expect(page.locator('#street')).toBeVisible();
+    await settled(page);
+    await nothing('opening it');
+
+    const at = await page.locator('#street').boundingBox();
+    await page.mouse.move(at.x + at.width * 0.7, at.y + 150);
+    await page.mouse.down();
+    await page.mouse.move(at.x + at.width * 0.2, at.y + 150, { steps: 6 });
+    await page.mouse.up();
+    await page.locator('#street').evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await settled(page);
+    await nothing('panning it');
+
+    for (const arrow of ['#btnTownNext', '#btnTownPrev']) if (await page.locator(arrow).count()) await page.locator(arrow).click();
+    await page.locator('.tile').first().dispatchEvent('click');   // the scenery
+    await page.locator('.folk').first().dispatchEvent('click');
+    if (await page.locator('[data-plot]').count()) {
+      await page.locator('[data-plot]').first().press('Enter');
+      await page.keyboard.press('Escape');
+    }
+    await nothing('tapping about');
+
+    // home and out again, back to the menu, and in once more
+    const home = await page.evaluate(() => CR.save.world ? `${CR.save.world.town}/${CR.save.world.house}` : null);
+    await page.locator(`[data-house="${home ?? (save ? 'playroom' : 'plains/0')}"]`).press('Enter');
+    await expect(page.locator('#house')).toBeVisible();
+    await page.locator('#btnOutside').press('Enter');
+    await page.locator(PLAY).press('Enter');
+    await page.locator('#btnVillage').press('Enter');
+    await settled(page);
+    await nothing('going home, out, and in again');
+  });
+}
+
+test('someone with an old playroom buys a house, and House in the bar still goes to the playroom', async ({ page }) => {
+  await openStreet(page, JSON.stringify({ ...OPENS['one flat playroom'].save, emeralds: 900 }));
+  await page.locator('[data-plot="plains"]').press('Enter');
+  await page.locator('#btnPlotBuy').press('Enter');
+  await expect(page.locator('[data-house]')).toHaveCount(2);
+  await page.locator(HOUSE).press('Enter');
+  await expect(page.locator('#houseName')).toContainText('My Playroom');
+  await expect(page.locator('[data-friend]')).toHaveCount(2);
+});
+
 test('a plot never sells on the first tap, a double press on BUY buys one, and it is there after a reload', async ({ page }) => {
   await openStreet(page, JSON.stringify({ ...NEW, emeralds: 1500 }));
   const plot = page.locator('[data-plot="plains"]');
