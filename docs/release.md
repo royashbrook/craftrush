@@ -72,6 +72,10 @@ reload, play, pause, rescue export and exact offline licence notice bytes.
 This models loss of the origin; it does not claim an iOS airplane-mode or
 Playwright driver-offline result.
 
+The old page shows its UPDATE button from the worker's own event, which WebKit can
+send a moment before `registration.waiting` is filled in. So the proof looks for the
+waiting worker for up to five seconds. A worker that never waits still fails it.
+
 A minimal no-game native-worker control runs on the same WebKit binary. WebKit
 can report its caught worker fetch rejection as two page-error diagnostics.
 Those exact paired events are retained, not erased: they are admitted only after
