@@ -1,0 +1,341 @@
+import { test, expect } from '@playwright/test';
+import { OPENS, REFUSED, VILLAGE_KEYS } from '../fixtures/house-saves.mjs';
+import { settled } from '../support/held-clock.mjs';
+
+// The village street in a real browser: the way in and out, not spending by
+// accident, and above all what ends up in storage. The rules are tested in node.
+
+const KEY = 'craftrush_save_v1';
+const FULL = OPENS['all eight towns, every house full'].save;
+const NEW = { level: 2, emeralds: 0, unlocked: ['steve'], tutorialSeen: true };
+const SIZES = [[390, 844], [844, 390], [820, 1180], [1180, 820], [320, 568]];
+const HOUSE = '.navTab[data-tab="house"]', PLAY = '.navTab[data-tab="play"]';
+
+/** Open the game on a device with this text in its save slot. */
+async function openGame(page, raw = null, query = '') {
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('[assets]')) problems.push(m.text()); });
+  await page.addInitScript(({ key, raw }) => {
+    Math.random = () => 0.5;
+    if (raw !== null && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+  }, { key: KEY, raw });
+  await page.goto(`/${query}`);
+  await expect(page.locator('#btnVillage')).toBeVisible();
+  return problems;
+}
+async function openStreet(page, raw = null, query = '') {
+  const problems = await openGame(page, raw, query);
+  // by key: these tests are quicker than any hand, and two quick taps on one spot count as one
+  await page.locator('#btnVillage').press('Enter');
+  await expect(page.locator('#street')).toBeVisible();
+  await settled(page);
+  return problems;
+}
+const text = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);
+const stored = async (page) => JSON.parse(await text(page));
+const village = (save) => Object.fromEntries(VILLAGE_KEYS.map((k) => [k, JSON.stringify(save[k])]));
+/** A thing on the street is in sight: some of it that a finger could land on. */
+const inSight = (page, selector) => page.locator(selector).evaluate((el) => {
+  const r = el.getBoundingClientRect(), s = document.querySelector('#street').getBoundingClientRect();
+  return Math.min(r.right, s.right) - Math.max(r.left, s.left);
+});
+
+test('the village is one tap from the menu, the house is still one tap, and every way back works', async ({ page }) => {
+  const problems = await openStreet(page);
+  await expect(page.locator('.townName')).toHaveText('Sunny Village');
+  await expect(page.locator('[data-house]')).toHaveCount(1);
+  await expect(page.locator('[data-folk="neighbour"]')).toHaveCount(1);
+  const before = await text(page);
+
+  // in by the door, out by the button
+  await page.locator('[data-house="plains/0"]').click();
+  await expect(page.locator('#houseName')).toContainText('My House');
+  await expect(page.locator('#house')).not.toContainText(/way back/i);
+  await page.locator('#btnOutside').click();
+  await expect(page.locator('#street')).toBeVisible();
+  await expect(page.locator('#tabPlayLabel')).toHaveText('Play');
+  // or by Back, in the bar and as the system's own gesture
+  await page.locator('[data-house="plains/0"]').click();
+  await expect(page.locator('#tabPlayLabel')).toHaveText('Back');
+  await page.locator(PLAY).click();
+  await expect(page.locator('#street')).toBeVisible();
+  await page.locator('[data-house="plains/0"]').press('Enter');
+  await page.goBack();
+  await expect(page.locator('#street')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#menu')).toBeVisible();
+
+  // straight home from the bar, and out from there too
+  await page.locator(HOUSE).click();
+  await expect(page.locator('#house')).toBeVisible();
+  await page.locator('#btnOutside').click();
+  await expect(page.locator('#street')).toBeVisible();
+  await page.locator(HOUSE).click();
+  await expect(page.locator('#house')).toBeVisible();
+  await page.locator(PLAY).click();
+  await expect(page.locator('#menu')).toBeVisible();
+  expect(await text(page), 'and none of that wrote anything').toBe(before);
+  expect(problems).toEqual([]);
+});
+
+for (const [width, height] of SIZES) {
+  test(`at ${width}x${height} home is in sight, everything is a full target, and nothing covers anything`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [who, save, home] of [['new', NEW, 'plains/0'], ['old', FULL, 'end/0']]) {
+      await page.goto('about:blank');
+      await openGame(page);
+      await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, JSON.stringify(save)]);
+      await page.reload();
+      await page.locator('#btnVillage').click();
+      const where = `${who} ${width}x${height}`;
+      await expect.poll(() => page.locator('#village').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
+      await settled(page);
+      await expect.poll(() => inSight(page, `[data-house="${home}"]`), { message: `${where} home is in sight` }).toBeGreaterThan(125);
+      const seen = await page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect(), nav = box(document.querySelector('#navbar'));
+        const scene = document.querySelector('#street');
+        return {
+          small: [...document.querySelectorAll('#village button')].map((b) => [b.dataset.house ?? b.dataset.plot ?? b.dataset.folk ?? b.id, box(b)])
+            .filter(([, r]) => r.width < 44 || r.height < 44).map(([id]) => id),
+          low: [...document.querySelectorAll('#village button')].filter((b) => box(b).bottom > nav.top + 1).length,
+          pans: scene.scrollWidth - scene.clientWidth, down: scene.scrollHeight - scene.clientHeight,
+        };
+      });
+      expect(seen.small, where).toEqual([]);
+      expect(seen.low, `${where} nothing is under the bottom bar`).toBe(0);
+      if (who === 'old') expect(seen.pans, where).toBeGreaterThan(width);
+      // the roofs and the plot stand clear of the sign and the arrows, or are tall enough to tap below them
+      const free = await page.evaluate(() => [...document.querySelectorAll('.lot')].map((lot) => {
+        lot.scrollIntoView({ inline: 'center', block: 'nearest' });
+        const r = lot.getBoundingClientRect();
+        return [0.3, 0.5, 0.65].map((y) => [y, document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)]).filter(([, el]) => el?.closest('.lot') !== lot)
+          .map(([y, el]) => `${lot.dataset.house ?? lot.dataset.plot} at ${y}: ${el?.className || el?.id}`);
+      }));
+      expect(free.flat(), where).toEqual([]);
+    }
+  });
+}
+
+test('a whole old village is on the street, town by town, and walking all of it changes nothing', async ({ page }) => {
+  const problems = await openStreet(page, JSON.stringify(FULL));
+  await expect(page.locator('.townName')).toHaveText(['Sunny Village', 'Blossom Town', 'Desert Town', 'Snowy City', 'Savanna Camp', 'Toadstool Town', 'Moon Town', 'Ember Town']);
+  await expect(page.locator('[data-house]')).toHaveCount(32);
+  await expect(page.locator('.townPeople')).toHaveText(Array(8).fill('12'));
+  await expect(page.locator('[data-plot]')).toHaveCount(0);
+  for (const kind of ['farmer', 'miner', 'trader', 'librarian']) {
+    expect(await page.locator(`[data-town="desert"] [data-folk="${kind}"]`).count(), kind).toBeGreaterThan(0);
+  }
+  // the arrows go town by town, and round the end
+  const signAt = () => page.evaluate(() => {
+    const step = document.querySelector('#btnTownPrev').getBoundingClientRect();
+    return document.elementsFromPoint(step.right + 24, step.top + 20).find((el) => el.closest('.town'))?.closest('.town').dataset.town;
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [arrow, town] of [['#btnTownNext', 'nether'], ['#btnTownNext', 'plains'], ['#btnTownNext', 'cherry'], ['#btnTownPrev', 'plains'], ['#btnTownPrev', 'nether']]) {
+    await page.locator(arrow).click();
+    await expect.poll(signAt, { message: `${arrow} to ${town}` }).toBe(town);
+  }
+  expect(village(await stored(page))).toEqual(village(FULL));
+
+  await page.locator('[data-house="nether/2"]').click();
+  await expect(page.locator('#houseName')).toContainText('Ember Town 3');
+  await page.locator('#btnOutside').click();
+  await expect.poll(() => inSight(page, '[data-house="nether/2"]'), { message: 'out of the door they came in by' }).toBeGreaterThan(125);
+  const now = await stored(page);
+  expect(village(now), 'only which house they are in is remembered').toEqual(village(FULL));
+  expect(now.lastHouse).toBe('nether/2');
+  expect(problems).toEqual([]);
+});
+
+test('a plot never sells on the first tap, a double press on BUY buys one, and it is there after a reload', async ({ page }) => {
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 1500 }));
+  const plot = page.locator('[data-plot="plains"]');
+  await expect(plot).toContainText('500');
+  const before = await text(page);
+  await plot.click();
+  await expect(page.locator('#plotBar')).toBeVisible();
+  await expect(page.locator('#btnPlotBuy')).toContainText('500');
+  expect(await text(page)).toBe(before);
+  await page.locator('#btnPlotClose').click();
+  await expect(page.locator('#plotBar')).toHaveCount(0);
+  expect(await text(page)).toBe(before);
+
+  await plot.press('Enter');
+  await page.evaluate(() => { window.writes = 0; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (...a) { window.writes++; return set.apply(this, a); }; });
+  await page.locator('#btnPlotBuy').dblclick({ noWaitAfter: true });
+  await expect(page.locator('#barEmeralds')).toHaveText('1000');
+  await expect(page.locator('[data-house]')).toHaveCount(2);
+  await expect(plot).toContainText('900');
+  await expect(page.locator('#plotBar')).toHaveCount(0);
+  expect(await page.evaluate(() => window.writes), 'one write').toBe(1);
+  const now = await stored(page);
+  expect(now.emeralds).toBe(1000);
+  expect(now.world.towns.plains.houses).toHaveLength(2);
+
+  await page.reload();
+  await page.locator('#btnVillage').click();
+  await expect(page.locator('#barEmeralds')).toHaveText('1000');
+  await page.locator('[data-house="plains/1"]').click();
+  await expect(page.locator('#houseName')).toContainText('Sunny Village 2');
+  await expect(page.locator('[data-thing]'), 'with its furniture').toHaveCount(5);
+});
+
+test('too few emeralds says how many more, and the way to a run is right there', async ({ page }) => {
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 310 }));
+  await page.locator('[data-plot="plains"]').click();
+  await expect(page.locator('#plotShort')).toContainText('190 more to go');
+  await expect(page.locator('#btnPlotBuy')).toHaveCount(0);
+  await page.locator('#btnPlotPlay').click();
+  await expect(page.locator('#menu')).toBeVisible();
+  expect((await stored(page)).emeralds).toBe(310);
+});
+
+test('two tabs cannot buy the same house twice or bring emeralds back', async ({ page, context }) => {
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 700 }));
+  const other = await context.newPage();
+  await openStreet(other);
+  for (const tab of [page, other]) {
+    await tab.locator('[data-plot="plains"]').press('Enter');
+    await tab.locator('#btnPlotBuy').press('Enter');
+  }
+  await expect(other.locator('#saveWarning')).toBeVisible();
+  const now = await stored(page);
+  expect([now.emeralds, now.world.towns.plains.houses.length]).toEqual([200, 2]);
+  await other.reload();
+  await expect(other.locator('#barEmeralds')).toHaveText('200');
+});
+
+test('with the keyboard: Escape leaves the plot alone, and a bought house is where you are', async ({ page }) => {
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 600 }));
+  await page.locator('[data-plot="plains"]').press('Enter');
+  await expect(page.locator('#plotBar')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#plotBar')).toHaveCount(0);
+  await expect(page.locator('[data-plot="plains"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.locator('#btnPlotBuy').press('Enter');
+  await expect(page.locator('[data-house="plains/1"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#houseName')).toContainText('Sunny Village 2');
+});
+
+test('villagers walk about, but only in sight, and one tap is one wave', async ({ page }) => {
+  await openStreet(page, JSON.stringify(FULL));
+  const moving = () => page.evaluate(() => document.getAnimations().map((a) => a.effect.target.closest('.folk'))
+    .filter(Boolean).map((el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; }));
+  await expect.poll(async () => (await moving()).length, { timeout: 15000 }).toBeGreaterThan(0);
+  expect((await moving()).every(Boolean), 'nobody walks where nobody looks').toBe(true);
+  // nor after the screen is turned, when everyone is given their place again
+  await page.setViewportSize({ width: 844, height: 390 });
+  await settled(page);
+  await page.waitForTimeout(4500);
+  await expect.poll(async () => (await moving()).length, { timeout: 15000 }).toBeGreaterThan(0);
+  expect((await moving()).every(Boolean), 'and after a turn').toBe(true);
+
+  const before = await text(page);
+  const who = page.locator('[data-town="end"] .folk').first();
+  const drawing = () => who.locator('canvas').evaluate((cv) => cv.style.translate);
+  await who.dispatchEvent('click');
+  expect(await drawing()).toMatch(/^-66/);
+  await who.dispatchEvent('click');
+  expect(await who.evaluate((el) => el.getAnimations({ subtree: true }).length), 'a second tap does not start another').toBeLessThanOrEqual(1);
+  await expect.poll(drawing).toBe('');
+  expect(await text(page), 'and it is only a wave').toBe(before);
+});
+
+test('with reduced motion nobody moves, a tap still gets a wave, and nothing is drawn', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openStreet(page, JSON.stringify(FULL));
+  await page.evaluate(() => {
+    window.strokes = 0; window.walks = 0;
+    const { fillRect, drawImage } = CanvasRenderingContext2D.prototype, { animate } = Element.prototype;
+    CanvasRenderingContext2D.prototype.fillRect = function (...a) { window.strokes++; return fillRect.apply(this, a); };
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) { window.strokes++; return drawImage.apply(this, a); };
+    Element.prototype.animate = function (...a) { window.walks++; return animate.apply(this, a); };
+  });
+  const who = page.locator('[data-town="end"] .folk').first();
+  await who.click();
+  expect(await who.locator('canvas').evaluate((cv) => cv.style.translate)).toMatch(/^-66/);
+  await page.waitForTimeout(5000);   // longer than anyone rests when they do walk
+  expect(await page.evaluate(() => [window.strokes, window.walks]), 'neither the street nor the run behind it').toEqual([0, 0]);
+  await expect(page.locator('#gameCanvas')).toBeHidden();
+});
+
+test('from a paused run, the street and its Play button never lose the run', async ({ page }) => {
+  await openGame(page, JSON.stringify(NEW));
+  await page.locator('#btnPlayGates').click();
+  await page.locator('#btnPause').click();
+  await page.locator(HOUSE).click();
+  await page.locator('#btnOutside').click();
+  await page.locator('[data-plot="plains"]').click();
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => CR.game.paused), 'Escape closed the bar, not the pause').toBe(true);
+  await page.locator('[data-plot="plains"]').press('Enter');
+  await page.locator('#btnPlotPlay').click();
+  await page.locator('#btnResume').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#gameCanvas')).toBeVisible();
+  expect(await page.evaluate(() => CR.game.state)).toBe('run');
+});
+
+test('a waiting update does not cover the arrows or the sign', async ({ page }) => {
+  await openStreet(page, JSON.stringify(FULL));
+  // the banner itself needs a real update, so stand one in with its own id and styles
+  await page.evaluate(() => {
+    const banner = document.createElement('aside');
+    banner.id = 'updateBanner'; banner.innerHTML = '<span class="updateCopy"><b>UPDATE READY</b></span><button id="btnApplyUpdate">UPDATE</button>';
+    document.querySelector('#stage').append(banner);
+  });
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const banner = document.querySelector('#updateBanner').getBoundingClientRect();
+      return ['#btnTownPrev', '#btnTownNext'].every((s) => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        const sign = [...document.querySelectorAll('.townSign')].every((el) => el.getBoundingClientRect().top >= banner.bottom);
+        return sign && r.top >= banner.bottom && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button')?.matches(s);
+      });
+    }), { message: `${width}x${height}` }).toBe(true);
+  }
+});
+
+test('a mouse drags the street along, and letting go over a house does not go in', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openStreet(page, JSON.stringify(FULL));
+  const scene = page.locator('#street');
+  await expect.poll(() => inSight(page, '[data-house="end/0"]')).toBeGreaterThan(200);
+  const from = await scene.evaluate((el) => el.scrollLeft);
+  await page.mouse.move(500, 700);
+  await page.mouse.down();
+  await page.mouse.move(380, 700, { steps: 5 });
+  await page.mouse.up();
+  expect(await scene.evaluate((el) => el.scrollLeft)).toBeCloseTo(from + 120, -1);
+  await expect(page.locator('#house')).toHaveCount(0);
+  await page.locator('[data-house="end/1"]').click();
+  await expect(page.locator('#houseName')).toContainText('Moon Town 2');
+});
+
+test('a save that needs rescue is still there, byte for byte, after a visit and a house', async ({ page }) => {
+  const raw = REFUSED['a house with no style at all'];
+  await openStreet(page, raw);
+  await expect(page.locator('#saveWarning')).toBeVisible();
+  await page.evaluate(() => { CR.save.emeralds = 5000; });
+  await page.locator('[data-plot]').first().press('Enter');
+  await page.locator('#btnPlotBuy').press('Enter');
+  await expect(page.locator('[data-house]')).toHaveCount(2);
+  expect(await text(page)).toBe(raw);
+});
+
+test('the neon theme has a street of its own', async ({ page }) => {
+  const problems = await openStreet(page, JSON.stringify(FULL), '?theme=neon');
+  await expect(page.locator('[data-house]')).toHaveCount(32);
+  const kerbs = await page.evaluate(() => {
+    const cv = document.querySelector('[data-town="end"] .tile');
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, seen = new Set();
+    for (let i = 0; i < d.length; i += 4) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+    return seen.has('255,45,149');
+  });
+  expect(kerbs).toBe(true);
+  expect(problems).toEqual([]);
+});

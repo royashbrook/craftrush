@@ -21,7 +21,7 @@ async function openHouse(page, viewport) {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
   }, { key: KEY, raw: JSON.stringify(SAVE) });
   await page.goto('/');
-  await page.locator('#btnHouse').tap();
+  await page.locator('.navTab[data-tab="house"]').tap();
   await expect(page.locator('[data-friend]')).toBeVisible();
 }
 const stored = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);

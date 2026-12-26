@@ -200,22 +200,13 @@ export function looksFor(save: Save, ref: HouseRef) {
   }));
 }
 
-/** Old villagers are counted so the house can say hello. Nothing is paid out for them. */
-export function villagersWaiting(save: Save) {
-  const count = (crew: unknown) => Object.values(record(crew) ? crew : {})
-    .reduce<number>((sum, n) => sum + (typeof n === 'number' && n > 0 ? n : 0), 0);
-  let total = count(record(save.home) ? save.home.villagers : null);
-  for (const town of Object.values(townRecords(save))) if (record(town)) total += count(town.villagers);
-  return total;
-}
-
 // ---------- changing one house ----------
 //
 // Everything is read back through `save` after it is set. The save is a reactive
 // proxy in the app, and only the copy read back from it tells the screen.
 
-/** The stored house, putting the free one into the save if it is not there yet. */
-function openSlot(save: Save, ref: HouseRef): Slot {
+/** The stored house, putting it into the save, furnished, if it is not there yet. */
+export function openSlot(save: Save, ref: HouseRef): Slot {
   if (ref.key === PLAYROOM) goToHouse(save, ref);
   const there = slotOf(save, ref);
   if (there) return there;

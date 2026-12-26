@@ -19,7 +19,7 @@ async function openHouse(page, raw = null, query = '') {
     if (raw !== null && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
   }, { key: KEY, raw });
   await page.goto(`/${query}`);
-  await page.locator('#btnHouse').click();
+  await page.locator('.navTab[data-tab="house"]').click();
   await expect(page.locator('#houseScene')).toBeVisible();
   return problems;
 }
@@ -235,7 +235,7 @@ test('from a paused run, the house and its Play button never lose the run', asyn
   await page.locator('#btnThings').click();
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => CR.game.paused), 'Escape closed the tray, not the pause').toBe(true);
-  await page.locator('#btnThings').click();
+  await page.locator('#btnThings').press('Enter');   // quicker than any hand, and two quick taps on one spot count as one
   await page.locator('[data-card="bed"]').click();
   await page.locator('#btnHousePlay').click();
   await expect(page.locator('#pause')).toBeVisible();
@@ -284,14 +284,14 @@ test('the hidden run is not drawn behind the house, and is back at once', async 
 test('leaving the house gives the run back its own screen', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto('/');
-  await page.locator('#btnHouse').waitFor();
+  await page.locator('#btnVillage').waitFor();
   const shape = () => page.evaluate(() => {
     const r = document.querySelector('#stage').getBoundingClientRect();
     const cv = document.querySelector('#gameCanvas');
     return [Math.round(r.width), Math.round(r.height), cv.width, cv.height];
   });
   const before = await shape();
-  await page.locator('#btnHouse').click();
+  await page.locator('.navTab[data-tab="house"]').click();
   await expect.poll(async () => (await shape())[0]).toBe(1180);
   await page.locator('.navTab[data-tab="play"]').click();
   await expect.poll(shape).toEqual(before);
@@ -299,7 +299,7 @@ test('leaving the house gives the run back its own screen', async ({ page }) => 
 
 test('a first tap never spends, a second quick tap buys one, and too few emeralds gets a clear answer', async ({ page }) => {
   await openHouse(page, JSON.stringify({ level: 2, emeralds: 100, unlocked: ['steve'] }));
-  await page.locator('#btnThings').click();
+  await page.locator('#btnThings').press('Enter');
   await expect(page.locator('[data-card="bed"] .cardTag')).toContainText('250');
   await page.locator('[data-card="bed"]').click();
   await expect(page.locator('#houseShort')).toContainText('150 more to go');
@@ -338,7 +338,7 @@ test('furniture is dragged, put in the box, and comes back out free', async ({ p
   expect(moved.x).toBeGreaterThan(0.12);
 
   await page.reload();
-  await page.locator('#btnHouse').press('Enter');   // the bed is dragged at once, right where that button was
+  await page.locator('.navTab[data-tab="house"]').press('Enter');
   expect((await stored(page)).world.towns.plains.houses[0].decor[0]).toEqual(moved);
 
   await drag(page, bed, page.locator('#houseSide'));
@@ -378,7 +378,7 @@ test('a friend comes over, dresses up, rests, and comes back dressed', async ({ 
   await page.locator('#btnRest').click();
   await expect(page.locator('[data-friend]')).toHaveCount(0);
   await page.reload();
-  await page.locator('#btnHouse').click();
+  await page.locator('.navTab[data-tab="house"]').click();
   await page.locator('#btnFriends').click();
   await page.locator('[data-resting="ninja"]').click();
   await expect(page.locator('[data-friend="ninja"]')).toHaveCount(1);
@@ -389,7 +389,7 @@ test('a friend comes over, dresses up, rests, and comes back dressed', async ({ 
 test('a whole old village opens, and moving one bed changes one bed', async ({ page }) => {
   const problems = await openHouse(page, JSON.stringify(FULL));
   await expect(page.locator('#houseName')).toContainText('Moon Town 1');
-  await expect(page.locator('#houseVillagers')).toBeVisible();
+  await expect(page.locator('#house')).not.toContainText(/way back/i);
   expect(village(await stored(page))).toEqual(village(FULL));
 
   await page.locator('#btnHouseNext').click();
@@ -410,7 +410,7 @@ test('a whole old village opens, and moving one bed changes one bed', async ({ p
   expect(now.emeralds).toBe(FULL.emeralds);
 
   await page.reload();
-  await page.locator('#btnHouse').click();
+  await page.locator('.navTab[data-tab="house"]').click();
   await expect(page.locator('#houseName')).toContainText('Ember Town 4');
   expect(village(await stored(page))).toEqual(village(want));
   expect(problems).toEqual([]);

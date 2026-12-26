@@ -67,16 +67,50 @@ save. There is no migration. A town's id never changes, even when its name does.
   and is drawn again before the first frame after leaving it.
 - `src/lib/taps.ts` keeps one tap to one thing. When a tap swaps what is under the
   finger, neither that tap's own click nor a second quick tap on the same spot may
-  press what has just arrived there. Call `screenChanged()` wherever a tap does that.
+  press what has just arrived there. Each ignored tap starts the wait again.
+  Call `screenChanged()` wherever a tap does that.
 - Fingers have their own tests, `tests/e2e/house.touch.spec.mjs`. They send real
   touches, which only Chromium allows, so WebKit covers taps and mouse drags.
+
+## the village street
+
+The street ([#156](https://github.com/royashbrook/craftrush/issues/156)) is the way in to
+the houses. `js/village.ts` works out who and what stands on it, and is tested in node.
+`src/screens/Village.svelte` lays it out, `src/lib/streetart.ts` paints it and
+`src/lib/stroll.ts` walks one villager. Roofs, trees, colours and villagers' clothes are
+theme data in `themes/<id>/house.json`.
+
+- **Two ways in, one tap each.** VILLAGE on the menu is the street, House in the bar is home.
+  In the house, Village goes out again, and so does Back for someone who came in by the door.
+- **One write.** `buyHouse` adds the house and takes the emeralds, then the save is stored
+  once. The free first house is stored just before the new one if it never was, or the new
+  one would take its place. The record is the one the old village wrote. Going in to
+  another house remembers it in `lastHouse`, as the arrows do; going in to the same one
+  writes nothing.
+- **Who is out.** Up to eight villagers a town, one of every kind first, and the sign gives the
+  real number. A kind this version does not know is drawn as a neighbour. Crews from before
+  there were towns belong to the first town. With no villagers at all, one neighbour is
+  drawn and nothing is stored.
+- **One limit from an older version.** v1.7.2 folds a flat playroom into the first house of the
+  first town. A house bought by someone who has only that playroom is that first house, so
+  going back to v1.7.2 would show the playroom in its place. Every town house is safe.
+- **Tiles.** Each house is a small canvas of its own, drawn when the street opens or changes
+  and not again. `streetSize` keeps a tile a whole number of screen pixels wide, or thin
+  seams show between them.
+- **Walking.** The browser's own animations move the villagers. There is no frame loop, nobody
+  walks off screen, and with reduced motion nobody walks at all.
+- The street uses `src/lib/panByMouse.ts` like the house: fingers scroll it themselves, a mouse
+  has to be helped.
+- Double tap tests hold the page's clock (`tests/support/held-clock.mjs`), so a busy machine
+  cannot change how far apart two taps were.
 
 ## preservation and deliberate changes
 
 `tests/runtime-parity.test.mjs` reads the actual old Git objects and compares
 executable syntax after type erasure and import-suffix normalization for fifteen
 engine modules. Two reviewed differences are written into the test: the bounded
-victory fountain, and which drawings `variants` packs now that the house is back.
+victory fountain, and which drawings `variants` packs now that the house and the
+village are back.
 A changed-speed mutant proves the comparator sees rule changes.
 It does not certify browser paint or timing. The existing engine completion,
 five-cohort balance, chapter/mastery and two-mode fixtures remain separate checks.

@@ -39,7 +39,25 @@
      "x": 0.9,
      "y": 0.92
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#143a2c",
+    "grassAlt": "#1f6a48",
+    "roof": {
+     "shape": "gable",
+     "colour": "#ff2d95",
+     "alt": "#a8186a"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#a8ff5a",
+      "g": "#39d14a",
+      "G": "#1a8a4a",
+      "f": "#ff4fd8"
+     }
+    }
+   }
   },
   {
    "id": "cherry",
@@ -80,7 +98,25 @@
      "x": 0.92,
      "y": 0.94
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#3d1440",
+    "grassAlt": "#6a2468",
+    "roof": {
+     "shape": "gable",
+     "colour": "#ff7ad1",
+     "alt": "#b84a96"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#ffd0f4",
+      "g": "#ff7ad1",
+      "G": "#b0388e",
+      "f": "#ffe14f"
+     }
+    }
+   }
   },
   {
    "id": "desert",
@@ -121,7 +157,19 @@
      "x": 0.86,
      "y": 0.82
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#40260e",
+    "grassAlt": "#6a4018",
+    "roof": {
+     "shape": "flat",
+     "colour": "#ff5e2e",
+     "alt": "#ffe14f"
+    },
+    "tree": {
+     "sprite": "cactus"
+    }
+   }
   },
   {
    "id": "snowy",
@@ -162,7 +210,25 @@
      "x": 0.9,
      "y": 0.92
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#12304e",
+    "grassAlt": "#1f5580",
+    "roof": {
+     "shape": "steep",
+     "colour": "#7ee0ff",
+     "alt": "#3a8fc0"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#ffffff",
+      "g": "#9ae8ff",
+      "G": "#4aa0d8",
+      "f": "#ff4fd8"
+     }
+    }
+   }
   },
   {
    "id": "savanna",
@@ -203,7 +269,25 @@
      "x": 0.86,
      "y": 0.82
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#3a2a10",
+    "grassAlt": "#64481a",
+    "roof": {
+     "shape": "gable",
+     "colour": "#ffb03a",
+     "alt": "#b86a1c"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#fff27a",
+      "g": "#d8b82a",
+      "G": "#8a7a1a",
+      "f": "#ff8d3a"
+     }
+    }
+   }
   },
   {
    "id": "mushroom",
@@ -244,7 +328,27 @@
      "x": 0.92,
      "y": 0.94
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#1f2c1c",
+    "grassAlt": "#2f5a2a",
+    "roof": {
+     "shape": "round",
+     "colour": "#c76bff",
+     "alt": "#39ff14"
+    },
+    "tree": {
+     "sprite": "street_toadstool",
+     "palette": {
+      "r": "#a03fe0",
+      "R": "#6a2aa0",
+      "h": "#d08aff",
+      "w": "#39ff14",
+      "s": "#cfc4ff",
+      "S": "#8f80d0"
+     }
+    }
+   }
   },
   {
    "id": "end",
@@ -285,7 +389,25 @@
      "x": 0.86,
      "y": 0.82
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#241f45",
+    "grassAlt": "#3d3578",
+    "roof": {
+     "shape": "round",
+     "colour": "#8a78ff",
+     "alt": "#e8b8ff"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#f0e0ff",
+      "g": "#a99bff",
+      "G": "#6a58d0",
+      "f": "#7ee0ff"
+     }
+    }
+   }
   },
   {
    "id": "nether",
@@ -326,7 +448,25 @@
      "x": 0.92,
      "y": 0.94
     }
-   ]
+   ],
+   "outside": {
+    "grass": "#32101a",
+    "grassAlt": "#5a1f2c",
+    "roof": {
+     "shape": "steep",
+     "colour": "#6a1624",
+     "alt": "#ff9d3c"
+    },
+    "tree": {
+     "sprite": "street_tree",
+     "palette": {
+      "a": "#ffe14f",
+      "g": "#ff7a2e",
+      "G": "#c02a2e",
+      "f": "#ffffff"
+     }
+    }
+   }
   }
  ],
  "things": [
@@ -448,6 +588,226 @@
    "trim": "#ff4fd8",
    "floor": "#cfd4f5",
    "floorAlt": "#a7aeea"
+  }
+ ],
+ "street": {
+  "sky": [
+   "#0d0722",
+   "#4a1a78"
+  ],
+  "cloud": "#5a2a90",
+  "hillFar": "#32145c",
+  "hill": "#26104a",
+  "road": "#1b1436",
+  "roadAlt": "#00b8c8",
+  "kerb": "#3a2a6a",
+  "kerbAlt": "#ff2d95",
+  "glass": "#fff27a",
+  "glow": "#00f0ff",
+  "fence": "#00f0ff",
+  "post": "#7a5ad0",
+  "stone": "#3a3060",
+  "stoneAlt": "#2a2248",
+  "ink": "#7ee0ff"
+ },
+ "folk": [
+  {
+   "id": "farmer",
+   "name": "Farmer",
+   "sprite": "folk_farmer",
+   "looks": [
+    {
+     "t": "#00f0ff",
+     "a": "#ff4fd8"
+    },
+    {
+     "s": "#8a5a3c",
+     "h": "#2f211c",
+     "t": "#ff4fd8",
+     "a": "#39ff14"
+    },
+    {
+     "s": "#d99a6c",
+     "h": "#e8c25a",
+     "t": "#a8ff5a",
+     "p": "#6a5aa8",
+     "a": "#7ee0ff"
+    },
+    {
+     "s": "#5f3b28",
+     "h": "#17110f",
+     "t": "#ffe14f",
+     "p": "#8a4b34",
+     "a": "#c76bff"
+    }
+   ]
+  },
+  {
+   "id": "miner",
+   "name": "Miner",
+   "sprite": "folk_miner",
+   "looks": [
+    {
+     "t": "#00f0ff",
+     "a": "#ff4fd8"
+    },
+    {
+     "s": "#f4c6a0",
+     "h": "#d8d3cc",
+     "t": "#ff4fd8",
+     "a": "#39ff14"
+    },
+    {
+     "s": "#74492f",
+     "h": "#1c1413",
+     "y": "#f0f0e8",
+     "Y": "#bfc4c8",
+     "a": "#7ee0ff",
+     "t": "#a8ff5a"
+    },
+    {
+     "s": "#efb58a",
+     "h": "#c4592a",
+     "y": "#7ac0f0",
+     "Y": "#4a8fc4",
+     "t": "#ffe14f",
+     "a": "#c76bff"
+    }
+   ]
+  },
+  {
+   "id": "fisher",
+   "name": "Fisher",
+   "sprite": "folk_fisher",
+   "looks": [
+    {
+     "t": "#00f0ff",
+     "a": "#ff4fd8"
+    },
+    {
+     "s": "#7a4c33",
+     "h": "#1f1614",
+     "a": "#39ff14",
+     "A": "#b0402f",
+     "t": "#ff4fd8",
+     "g": "#357f92",
+     "b": "#ffd24a"
+    },
+    {
+     "s": "#f6cda8",
+     "h": "#eec85f",
+     "a": "#7ee0ff",
+     "A": "#3a7f4c",
+     "t": "#a8ff5a",
+     "g": "#c9642a",
+     "b": "#3f5fa0"
+    },
+    {
+     "s": "#b97a4e",
+     "h": "#30211b",
+     "a": "#c76bff",
+     "A": "#6f46a5",
+     "t": "#ffe14f",
+     "g": "#6a9a34",
+     "b": "#5a3a80"
+    }
+   ]
+  },
+  {
+   "id": "trader",
+   "name": "Trader",
+   "sprite": "folk_trader",
+   "looks": [
+    {
+     "t": "#00f0ff",
+     "a": "#ff4fd8"
+    },
+    {
+     "s": "#f2c09a",
+     "h": "#a84f2a",
+     "a": "#39ff14",
+     "t": "#ff4fd8",
+     "p": "#2f4f78"
+    },
+    {
+     "s": "#6a432c",
+     "h": "#120d0c",
+     "a": "#7ee0ff",
+     "A": "#7a2f20",
+     "t": "#a8ff5a",
+     "p": "#34603c"
+    },
+    {
+     "s": "#e8ab80",
+     "h": "#6a4530",
+     "a": "#c76bff",
+     "t": "#ffe14f",
+     "p": "#8c4560"
+    }
+   ]
+  },
+  {
+   "id": "librarian",
+   "name": "Librarian",
+   "sprite": "folk_librarian",
+   "looks": [
+    {
+     "t": "#00f0ff"
+    },
+    {
+     "s": "#9a6240",
+     "h": "#1f1614",
+     "t": "#ff4fd8",
+     "p": "#46549a",
+     "P": "#323d78"
+    },
+    {
+     "s": "#f0b48a",
+     "h": "#e2e0e6",
+     "t": "#a8ff5a",
+     "p": "#a85a34",
+     "P": "#823f20"
+    },
+    {
+     "s": "#5a3826",
+     "h": "#4a2418",
+     "t": "#ffe14f",
+     "p": "#d9704a",
+     "P": "#ab4d2c"
+    }
+   ]
+  },
+  {
+   "id": "neighbour",
+   "name": "Neighbour",
+   "sprite": "folk_neighbour",
+   "looks": [
+    {
+     "t": "#00f0ff",
+     "a": "#ff4fd8"
+    },
+    {
+     "s": "#f2c09a",
+     "h": "#d06a2a",
+     "a": "#39ff14",
+     "t": "#ff4fd8",
+     "p": "#3f6fb5"
+    },
+    {
+     "s": "#6a432c",
+     "h": "#17110f",
+     "a": "#7ee0ff",
+     "t": "#a8ff5a",
+     "p": "#4a8f5a"
+    },
+    {
+     "s": "#e0a478",
+     "h": "#f0cf6a",
+     "a": "#c76bff",
+     "t": "#ffe14f",
+     "p": "#8a5a3c"
+    }
+   ]
   }
  ]
 }

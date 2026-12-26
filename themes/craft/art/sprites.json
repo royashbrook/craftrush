@@ -1886,5 +1886,170 @@
    "t": "#f3dfb4",
    "g": "#7dff5a"
   }
+ },
+ "folk_farmer": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#f0b98d",
+   "h": "#b5562b",
+   "e": "#2a1d1a",
+   "c": "#f08f7a",
+   "m": "#a8483c",
+   "y": "#f2d06b",
+   "Y": "#cfa53f",
+   "a": "#c8463a",
+   "t": "#e0705c",
+   "p": "#3f6fb5",
+   "b": "#6a4630"
+  }
+ },
+ "folk_miner": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#d99a6c",
+   "h": "#5a3a26",
+   "e": "#2a1d1a",
+   "c": "#d97a62",
+   "m": "#8c3f34",
+   "y": "#ffc83d",
+   "Y": "#d99a1f",
+   "w": "#fffbe0",
+   "a": "#ff8a3c",
+   "t": "#5f7a8c",
+   "p": "#4a4f63",
+   "b": "#2f3140"
+  }
+ },
+ "folk_fisher": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#efb58a",
+   "h": "#7a4a2a",
+   "e": "#2a1d1a",
+   "c": "#f0907c",
+   "m": "#a84a3e",
+   "w": "#fdf6e8",
+   "a": "#3f8fd0",
+   "A": "#2c6aa5",
+   "t": "#ffd24a",
+   "g": "#c9902a",
+   "p": "#4a5a78",
+   "b": "#d9483a"
+  }
+ },
+ "folk_trader": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#c98a5c",
+   "h": "#2f1f1a",
+   "e": "#2a1d1a",
+   "c": "#d9705c",
+   "m": "#8c3a30",
+   "a": "#1f9a94",
+   "A": "#ffe08a",
+   "w": "#f6ecd4",
+   "g": "#b97a42",
+   "G": "#8a552a",
+   "t": "#8f4fa0",
+   "p": "#5a3f70",
+   "b": "#4a2f22"
+  }
+ },
+ "folk_librarian": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#f4c6a0",
+   "h": "#7a4b8c",
+   "e": "#2a1d1a",
+   "c": "#f29a8a",
+   "m": "#a84a48",
+   "g": "#2f5f7a",
+   "t": "#e0a030",
+   "w": "#fbf3e0",
+   "p": "#2f8a7a",
+   "P": "#1f6a5e",
+   "b": "#5a3440"
+  }
+ },
+ "folk_neighbour": {
+  "w": 18,
+  "h": 24,
+  "frames": 3,
+  "anchor": "bottom",
+  "palette": {
+   "k": "#3a2620",
+   "s": "#a86a42",
+   "h": "#4a2a1c",
+   "e": "#2a1d1a",
+   "c": "#d06a50",
+   "m": "#8c3428",
+   "a": "#ff7aa8",
+   "y": "#ffe14f",
+   "t": "#3fb0a0",
+   "p": "#e0704a",
+   "b": "#f4f0e4"
+  }
+ },
+ "street_tree": {
+  "w": 28,
+  "h": 36,
+  "frames": 1,
+  "anchor": "bottom",
+  "palette": {
+   "a": "#9be06a",
+   "g": "#5fb544",
+   "G": "#3f8f35",
+   "f": "#e8483a",
+   "b": "#8a5a30",
+   "B": "#6b4423"
+  }
+ },
+ "ui_village": {
+  "w": 16,
+  "h": 12,
+  "frames": 1,
+  "anchor": "center",
+  "palette": {
+   "k": "#2e1c10",
+   "r": "#d94b3f",
+   "b": "#3f8fd0",
+   "w": "#f0d9a8",
+   "g": "#7fd0f0",
+   "d": "#7a4a28"
+  }
+ },
+ "street_toadstool": {
+  "w": 30,
+  "h": 34,
+  "frames": 1,
+  "anchor": "bottom",
+  "palette": {
+   "r": "#d84a3e",
+   "R": "#a8332c",
+   "h": "#f0786a",
+   "w": "#fff6e8",
+   "s": "#f4ead2",
+   "S": "#d8c8a4"
+  }
  }
 }

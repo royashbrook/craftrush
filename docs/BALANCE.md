@@ -105,6 +105,33 @@ while the field is held outside CALM. A warned boss hit removes the larger of
 its authored fixed loss or 26% of the current crowd, bypassing star mitigation,
 so the threat stays relevant after large multipliers.
 
+## What a run pays, and what a house costs
+
+Measured 2026-12-26 for #156 with the same simulated players, NORMAL pace, both modes, six
+seeds: the win bonus plus everything picked up, with what the boss drops. Only won runs
+are counted; a lost run pays what it picked up.
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 12 | 15 | 20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Won run, noisy player | 65 | 80 | 95 | 91 | 103 | 110 | 115 | 120 | 138 | 160 | 186 | 219 |
+
+The skilled player is within eight of that at every level: winning pays, and
+winning well pays little more. So prices can be counted in won runs.
+
+| House in a town | Price | Won runs, saving everything, from level 1 |
+| --- | ---: | --- |
+| first | free | |
+| second | 500 | 6 (65 + 80 + 95 + 91 + 103 + 110 = 544) |
+| third | 900 | 7 more |
+| fourth, the last | 1600 | 8 more |
+
+Someone already at level 10 needs 4, 5 and 7. The old village asked 720, 1296 and 2333,
+which is 400 times 1.8 for each house owned, but it also paid people for being away. A
+house comes with furniture worth 510 to 810 in the shop. Nothing can be sold, so that is
+a present and not a way to make emeralds.
+
+The run itself is unchanged by the village, and so is the report above.
+
 ## Comparison with the genre
 
 [Count Masters](https://apps.apple.com/us/app/count-masters-crowd-runner-3d/id1568245971)

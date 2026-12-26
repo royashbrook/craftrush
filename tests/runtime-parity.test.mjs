@@ -51,6 +51,11 @@ test('type erasure preserves the pinned engine executable syntax', () => {
       assert.equal(old.split(boots).length, 2);
       old = old.replace(retired, "const RETIRED_ART = new Set(['head_villager', 'villager_body', 'ui_lock',]);")
         .replace(boots, `${boots}\n    for (const part of ['pm_torso', 'pm_arm', 'pm_leg']) want(part, skin.palette);`);
+      // the village street packs its own villagers and trees, after everything else
+      const names = 'const { SKINS = [], COSMETICS = {}, TIERS = {} } = cfg;', end = 'return [...out.values()];';
+      for (const line of [names, end]) assert.equal(old.split(line).length, 2);
+      old = old.replace(names, 'const { SKINS = [], COSMETICS = {}, TIERS = {}, VILLAGE = [] } = cfg;')
+        .replace(end, `for (const { id, palette } of VILLAGE) want(id, palette);\n  ${end}`);
     }
     const current = readFileSync(new URL(`../js/${name}.ts`, import.meta.url), 'utf8');
     assert.deepEqual(executable(current), executable(old), name);

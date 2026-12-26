@@ -32,7 +32,8 @@ function onDown(e: PointerEvent) {
   eaten = eaten.filter((p) => p.id !== e.pointerId || p.type !== e.pointerType);
   for (const p of eaten) p.later = true;
   const again = e.timeStamp - changed.at < DOUBLE_MS && Math.hypot(e.clientX - changed.x, e.clientY - changed.y) < DOUBLE_PX;
-  if (again) { e.stopPropagation(); eatClickOf(e); } else last = { x: e.clientX, y: e.clientY };
+  // an ignored tap starts the wait again, or the third and fourth of a drumming finger would get through
+  if (again) { e.stopPropagation(); eatClickOf(e); changed.at = e.timeStamp; } else last = { x: e.clientX, y: e.clientY };
 }
 
 function onClick(e: MouseEvent) {
@@ -41,7 +42,7 @@ function onClick(e: MouseEvent) {
   if (!byFinger) return;
   // Chromium's click carries its finger's own id. WebKit sends a tap's click as a mouse, so there
   // it is only known by coming before any other press.
-  const mine = eaten.findIndex((p) => p.type === pointerType ? p.id === pointerId : !p.later);
+  const mine = eaten.findIndex((p) => p.type === pointerType && (pointerType !== 'mouse' || !p.later) ? p.id === pointerId : !p.later);
   if (mine < 0) { eaten = eaten.filter((p) => !p.later); return; }
   eaten.splice(mine, 1);
   e.preventDefault(); e.stopPropagation();

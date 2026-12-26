@@ -86,7 +86,7 @@ for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [
       // tab does, and the bar that says so takes the room this test measures
       await page.addInitScript((s) => { if (s && localStorage.getItem('craftrush_save_v1') === null) localStorage.setItem('craftrush_save_v1', s); }, raw);
       await page.goto('/');
-      await expect(page.locator('#btnHouse')).toBeVisible();
+      await expect(page.locator('#btnVillage')).toBeVisible();
       await expect(page.locator('#saveWarning')).toHaveCount(0);
       // the menu steps through its sizes until it fits
       await expect.poll(() => page.locator('#menu .panel').evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
@@ -108,9 +108,9 @@ for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [
         expect(b, `${who} ${b.id}`).toMatchObject({ wordsInside: true, pictureInside: true, apart: true });
         expect(b.height, `${who} ${b.id}`).toBeGreaterThanOrEqual(44);
       }
-      const [shooter, gates, home] = seen.buttons;
+      const [shooter, gates, village] = seen.buttons;
       expect(shooter.width).toBeCloseTo(gates.width, 0);
-      expect(shooter.height, 'the ways to run are the big ones').toBeGreaterThan(home.height);
+      expect(shooter.height, 'the ways to run are the big ones').toBeGreaterThan(village.height);
       expect({ ...seen, buttons: 0 }, who).toEqual({ buttons: 0, cardsShown: true, clearOfNav: true, navOnScreen: true });
     });
   }

@@ -26,10 +26,14 @@ mode-selection step. `main` is the deployed branch.
 
 **The houses came back** in [#150](https://github.com/royashbrook/craftrush/issues/150),
 because players kept asking for them. The reset's goal still holds: the run is the
-product. So the house is one screen, one tap away, and a place to spend run
-emeralds. It earns nothing. The world map, the mine, hiring and idle income stay
-out. Old villagers are still in the save, and the house says they are on their
-way back; what they will do is not decided yet.
+product. So it is a place to spend run emeralds, one tap away, and it earns nothing.
+
+**The village street came back** in [#156](https://github.com/royashbrook/craftrush/issues/156),
+because a house alone was not the village they missed. VILLAGE on the menu opens one
+street with every house in the save, town by town, and the old villagers walking about.
+House in the bar goes straight home. Another house costs run emeralds. Villagers earn
+nothing and ask for nothing; `home.lastCollect` and their counts are never written. The
+world map, the mine, hiring and idle income stay out.
 
 ## The standalone deploy and old-address handoff
 
@@ -86,8 +90,9 @@ alternate theme.
 js/            the engine. Canvas only, touches no DOM but the one canvas.
                game, render, levelgen, encounters, combat, boss, crowd,
                config (rules + save schema), theme,
-               assets, atlaskey, variants. house is the one module here the
-               run never touches: every read and write of the houses in a save
+               assets, atlaskey, variants. house is every read and write
+               of the houses in a save, village is who stands on the street and
+               buying a house. The run never touches those two
 src/           the SvelteKit app. One route, one screen stack, no URLs.
   routes/+page.svelte   boots the game, owns the stage and canvas
   App.svelte            top bar, bottom nav, the screen stack
@@ -227,7 +232,7 @@ About-page version while keeping the menu as the canonical release display
 the always-visible menu wallet (#98, #99, royashbrook/royashbrook.com#9).
 v1.7.2 kept semantic version stamping valid after patch release tags (#102).
 v1.8 made the runner the whole product: only Play and Shop remained
-in primary navigation (the house joined them again in #150), old side-system data
+in primary navigation (the house joined them again in #150, the village in #156), old side-system data
 stays transferable, Bow
 Blitz requires intentional fire outside CALM, crowd gains have stronger impact,
 and every standard boss has at least three damage stages. v1.9 completes #112,

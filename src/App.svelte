@@ -17,10 +17,11 @@
   import { VERSION } from '../js/config.ts';
   import Sprite from './lib/Sprite.svelte';
   import { trackInstall } from './lib/install.svelte.ts';
-  import { watchTaps } from './lib/taps.ts';
+  import { screenChanged, watchTaps } from './lib/taps.ts';
 
   import Menu from './screens/Menu.svelte';
   import Shop from './screens/Shop.svelte';
+  import Village from './screens/Village.svelte';
   import House from './screens/House.svelte';
   import More from './screens/More.svelte';
   import About from './screens/About.svelte';
@@ -67,7 +68,11 @@
   function tap(t: (typeof TABS)[number]) {
     Audio.unlock();
     Audio.sfx('click');
-    if (t.tab === 'play' && backable) { back(); return; }
+    if (t.tab === 'play' && backable) {
+      back();
+      if (nav.screen === 'village') screenChanged();   // the button is Play now, and a double tap meant Back
+      return;
+    }
     // the run was settled and saved before its card was shown, so the house can take its place
     if (t.tab === 'house') nav.result = null;
     go(t.screen, { push: false });
@@ -84,6 +89,7 @@
 <main id="screens" class:hidden={immersive}>
   {#if nav.screen === 'menu'}<Menu {game} />
   {:else if nav.screen === 'shop'}<Shop {game} />
+  {:else if nav.screen === 'village'}<Village />
   {:else if nav.screen === 'house'}<House />
   {:else if nav.screen === 'more'}<More {game} />
   {:else if nav.screen === 'about'}<About />

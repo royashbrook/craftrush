@@ -14,7 +14,7 @@ async function openHouse(page) {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
   }, { key: KEY, raw: JSON.stringify(FULL) });
   await page.goto('/');
-  await page.locator('#btnHouse').tap();
+  await page.locator('.navTab[data-tab="house"]').tap();
   await expect(page.locator('#houseScene')).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type,

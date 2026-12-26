@@ -33,6 +33,7 @@ const OUT = arg('--out', fileURLToPath(THEME_ATLAS));
 
 const meta = JSON.parse(readFileSync(`${ART}/sprites.json`, 'utf8'));
 const { SKINS, COSMETICS, TIERS } = await import('../js/config.ts');
+const { VILLAGE_ART: VILLAGE } = await import('../js/village.ts');
 
 const rgb = (hex) => {
   const v = parseInt(hex.slice(1), 16);
@@ -88,7 +89,7 @@ function recolour(px, base, override) {
   return out;
 }
 
-const variants = enumerateVariants({ SKINS, COSMETICS, TIERS }, Object.keys(meta));
+const variants = enumerateVariants({ SKINS, COSMETICS, TIERS, VILLAGE }, Object.keys(meta));
 
 const cells = [];
 for (const { key, id, palette } of variants) {

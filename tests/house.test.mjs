@@ -32,7 +32,7 @@ function openEveryHouse(save) {
     H.thingsIn(save, ref); H.friendsIn(save, ref); H.looksFor(save, ref);
     H.houseFull(save, ref, 'things'); H.houseFull(save, ref, 'friends');
   }
-  H.friendsAway(save); H.strangeThings(save); H.villagersWaiting(save); H.currentHouse(save);
+  H.friendsAway(save); H.strangeThings(save); H.currentHouse(save);
   for (const part of ['skin', 'hat', 'cape']) H.wardrobe(save, part);
   return houses;
 }
@@ -325,16 +325,6 @@ test('a full house takes no more, and says so before it takes any emeralds', () 
   while (H.addFriend(save, house, 'steve', 0.5, 0.9)) { /* everyone */ }
   assert.equal(H.friendsIn(save, house).length, H.MAX_FRIENDS);
   assert.ok(JSON.stringify(save.world).length < 16_000, 'a full house is a small part of the 1 MiB a save may be');
-});
-
-test('old villagers are counted and nothing is paid out for them', () => {
-  const { save: old } = OPENS['all eight towns, every house full'];
-  const save = device(JSON.stringify(old));
-  assert.ok(H.villagersWaiting(save) > 0);
-  openEveryHouse(save);
-  assert.equal(save.emeralds, old.emeralds);
-  assert.equal(save.home.lastCollect, old.home.lastCollect);
-  assert.equal(H.villagersWaiting(device(null)), 0);
 });
 
 test('every thing, look and town has what the screen needs to draw it', () => {

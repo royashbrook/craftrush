@@ -87,8 +87,21 @@ houses. So the house returns on its own, without what hurt the game around it.
   away costs nothing. Things go back in the box, friends rest and come out again.
 - **What people had comes back**, from every town in an old save.
 
-Buying more houses, and what the old villagers will do, are open. The mine and the
-world map stay out.
+### The village street, and why (#156)
+
+A house alone turned out not to be what players missed. They wanted the village: to step
+outside and see their houses and their people. So there is one street, and the same rules
+hold.
+
+- **It only spends.** Another house costs 500, 900, then 1600 emeralds, four to a town. The
+  first is about six won runs for a new player. The sums are in `docs/BALANCE.md`.
+- **Villagers are company.** They walk about and wave. They earn nothing, cost nothing and
+  never ask for anything.
+- **Still not deep.** No map and no towns to unlock. The street and the house are each one tap
+  from the menu.
+
+Whether a villager ever has a job is open, and the rule above about what a day of it may be
+worth stands. The mine and the world map stay out.
 
 ## Product direction
 
