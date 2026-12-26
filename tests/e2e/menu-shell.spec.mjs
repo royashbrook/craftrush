@@ -78,14 +78,16 @@ test('menu captions are readable and every button is a full tap target on a phon
 // used to run over the picture and out of the button. This measures the words
 // against their button and picture, so it holds in any font.
 for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [390, 844]]) {
-  test(`the launch buttons keep whole words clear of their pictures at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    for (const raw of [null, JSON.stringify(OPENS['all eight towns, every house full'].save)]) {
-      if (raw) {
-        await page.evaluate((s) => localStorage.setItem('craftrush_save_v1', s), raw);
-        await page.reload();
-      } else await page.goto('/');
+  for (const raw of [null, JSON.stringify(OPENS['all eight towns, every house full'].save)]) {
+    const who = raw ? 'old save' : 'new player';
+    test(`the launch buttons keep whole words clear of their pictures at ${width}x${height}, ${who}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      // the save is there before the game starts. Changing it under a running game is what another
+      // tab does, and the bar that says so takes the room this test measures
+      await page.addInitScript((s) => { if (s && localStorage.getItem('craftrush_save_v1') === null) localStorage.setItem('craftrush_save_v1', s); }, raw);
+      await page.goto('/');
       await expect(page.locator('#btnHouse')).toBeVisible();
+      await expect(page.locator('#saveWarning')).toHaveCount(0);
       // the menu steps through its sizes until it fits
       await expect.poll(() => page.locator('#menu .panel').evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
       const seen = await page.evaluate(() => {
@@ -102,7 +104,6 @@ for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [
         return { buttons, cardsShown: ['#questCard', '#expCard', '#btnExpedition'].every((s) => inside(box(document.querySelector(s)), panel)),
           clearOfNav: panel.bottom <= nav.top, navOnScreen: nav.bottom <= innerHeight + 0.5 };
       });
-      const who = raw ? 'old save' : 'new player';
       for (const b of seen.buttons) {
         expect(b, `${who} ${b.id}`).toMatchObject({ wordsInside: true, pictureInside: true, apart: true });
         expect(b.height, `${who} ${b.id}`).toBeGreaterThanOrEqual(44);
@@ -111,8 +112,8 @@ for (const [width, height] of [[375, 548], [320, 568], [360, 560], [360, 640], [
       expect(shooter.width).toBeCloseTo(gates.width, 0);
       expect(shooter.height, 'the ways to run are the big ones').toBeGreaterThan(home.height);
       expect({ ...seen, buttons: 0 }, who).toEqual({ buttons: 0, cardsShown: true, clearOfNav: true, navOnScreen: true });
-    }
-  });
+    });
+  }
 }
 
 // The pause button is the only thing a kid taps in the HUD strip, so it gets the

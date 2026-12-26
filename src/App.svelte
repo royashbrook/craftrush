@@ -17,6 +17,7 @@
   import { VERSION } from '../js/config.ts';
   import Sprite from './lib/Sprite.svelte';
   import { trackInstall } from './lib/install.svelte.ts';
+  import { watchTaps } from './lib/taps.ts';
 
   import Menu from './screens/Menu.svelte';
   import Shop from './screens/Shop.svelte';
@@ -44,6 +45,7 @@
   } = $props();
   let releaseOpen = $state(false);
   onMount(trackInstall);
+  onMount(watchTaps);
 
   const TABS: { tab: string; screen: Screen; icon: string; label: string }[] = [
     { tab: 'play',  screen: 'menu',  icon: 'ui_play',    label: 'Play' },
@@ -66,6 +68,8 @@
     Audio.unlock();
     Audio.sfx('click');
     if (t.tab === 'play' && backable) { back(); return; }
+    // the run was settled and saved before its card was shown, so the house can take its place
+    if (t.tab === 'house') nav.result = null;
     go(t.screen, { push: false });
   }
 </script>

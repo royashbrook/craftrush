@@ -4,6 +4,7 @@
 // tells the screen where it was dropped. Friends get a loose, swinging pose
 // while they are carried, and near an edge the room scrolls along.
 import type { Pose } from './roomart.ts';
+import { eatClickOf } from './taps.ts';
 
 export interface DragParams {
   /** where the item's feet are now, in room pixels */
@@ -32,25 +33,6 @@ const EDGE = 48, EDGE_SPEED = 260;
 /** How far past the floor a finger has to be before it means the box. */
 const BOX_EDGE = 26;
 let busy = false; // one finger moves one thing: a second finger must not grab another
-
-/**
- * A finger that lifts here can change the screen, and the browser still sends its
- * click afterwards, to whatever is under that spot by then. Swallow that one click.
- *
- * Told apart by order, not by waiting: any later tap starts with a pointerdown and
- * any key with a keydown, and a click from a keyboard or a screen reader has no
- * pointer behind it. The time limit is only for a browser that sends no click.
- */
-function swallowClickOf(up: PointerEvent) {
-  const types = ['click', 'pointerdown', 'keydown'];
-  const next = (e: Event) => {
-    for (const t of types) removeEventListener(t, next, true);
-    const click = e as PointerEvent;
-    if (e.type !== 'click' || !click.detail || click.pointerType === '' || e.timeStamp - up.timeStamp > 700) return;
-    e.preventDefault(); e.stopPropagation();
-  };
-  for (const t of types) addEventListener(t, next, true);
-}
 
 export function dragItem(node: HTMLElement, params: DragParams) {
   let p = params;
@@ -160,7 +142,7 @@ export function dragItem(node: HTMLElement, params: DragParams) {
     const { x, y } = at;
     if (moved) p.end();
     if (cancelled) return;
-    swallowClickOf(e);
+    eatClickOf(e);   // what this does can put something else under the finger
     if (!moved) { p.tap(); if (!p.pose && !calm) wiggle(); }
     else if (over) p.away();
     else p.drop(x, y);

@@ -13,6 +13,7 @@
   } from '../../js/config.ts';
   import { masteryChapterEligible, nextMasteryTarget } from '../../js/mastery.ts';
   import { isStandaloneApp, shouldOfferLegacyRestore } from '../../js/pwa-safety.ts';
+  import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
 
   let { game }: { game: Game } = $props();
@@ -94,6 +95,7 @@
     Audio.unlock();
     Audio.sfx('click');
     go('house');
+    screenChanged();
   }
 
   function startExpedition() {

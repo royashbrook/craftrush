@@ -25,6 +25,7 @@
   } from '../../js/house.ts';
   import { FRIEND_H, FRIEND_W, drawFriend, drawRoom, type Pose } from '../lib/roomart.ts';
   import { dragItem, type DragParams } from '../lib/dragItem.ts';
+  import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
 
   type Tray = 'things' | 'friends' | 'look' | 'houses' | 'dress';
@@ -151,7 +152,7 @@
   function rest(at: PlacedFriend['at']) {
     if (!putFriendAway(save, house, at)) return;
     commit(); Audio.sfx('pop');
-    if (tray === 'dress') { tray = null; void focusOn('#btnFriends'); }   // the list has moved up by one
+    if (tray === 'dress') { tray = null; screenChanged(); void focusOn('#btnFriends'); }   // the list has moved up by one
     toTop();
   }
 
@@ -192,13 +193,14 @@
   }
 
   // ---------- the tray ----------
-  function open(next: Tray | null) {
+  function open(next: Tray | null, stayOn = '') {
     Audio.sfx('click');
     const was = tray;
     if (next === 'things') sortCards();
     tray = next; picked = ''; full = false;
+    if (next !== was) screenChanged();
     if (next) void focusOn('#houseTray');
-    else if (was) void focusOn({ things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was]);
+    else if (was) void focusOn(stayOn || { things: '#btnThings', friends: '#btnFriends', look: '#btnLook', houses: '#houseName', dress: `[data-at="${dressing}"]` }[was]);
   }
 
   /** Escape closes the tray. Caught before the game sees it, where it would end a paused run's pause. */
@@ -221,7 +223,7 @@
     if (inBox(save, id) > 0) {
       picked = '';
       const at = here(thingById(id)?.spot === 'wall');
-      if (placeThing(save, house, id, at.x, at.y)) { commit(); Audio.sfx('pop'); } else { full = true; Audio.sfx('gate_bad'); }
+      if (placeThing(save, house, id, at.x, at.y)) { commit(); Audio.sfx('pop'); screenChanged(); } else { full = true; Audio.sfx('gate_bad'); }
       return;
     }
     picked = id;
@@ -248,7 +250,7 @@
 
   function callFriend(done: boolean) {
     full = !done;
-    if (done) commit();
+    if (done) { commit(); screenChanged(); }   // a double tap is one friend, not two
     Audio.sfx(done ? 'powerup' : 'gate_bad');
   }
   const newFriend = (skin: string) => { const at = here(); callFriend(addFriend(save, house, skin, at.x, at.y)); };
@@ -259,20 +261,22 @@
     commit(); Audio.sfx('click');
   }
 
-  function visit(ref: HouseRef) {
+  function visit(ref: HouseRef, stayOn = '') {
     goToHouse(save, ref); commit();
-    open(null);
+    open(null, stayOn);
     if (scene) scene.scrollLeft = 0;
   }
-  const step = (by: number) => visit(houses[(houses.findIndex((h) => h.key === house.key) + by + houses.length) % houses.length]);
+  const step = (by: number) => visit(houses[(houses.findIndex((h) => h.key === house.key) + by + houses.length) % houses.length],
+    by < 0 ? '#btnHousePrev' : '#btnHouseNext');
 
-  function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); }
+  function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); screenChanged(); }
 
   /** To the shelf that sells this. Pushed, so the shop's Back is one tap home. */
   function toShop(what: Part) {
     Audio.sfx('click');
     nav.shopCategory = what;
     go('shop', { push: true });
+    screenChanged();
   }
 
   const paint = (l: { wall: string; trim: string; floor: string }) =>

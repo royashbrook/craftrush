@@ -171,6 +171,32 @@ test('a short drag that ends on an arrow, a cancelled tap and a pen press nothin
   expect(await stored(page)).toEqual(before);
 });
 
+test('another finger landing right after a tap does not let that tap press the tray', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 548 });
+  const { send } = await openHouse(page);
+  const wrong = [];
+  for (let i = 0; i < 8; i++) {
+    const at = await page.evaluate(async (y) => {
+      document.querySelector('#btnTrayClose')?.click();
+      const h = CR.save.world.towns.end.houses[0];
+      h.decor = []; if (!h.people.length) h.people.push(CR.save.friendsAway.pop());
+      h.people = [h.people[0]]; Object.assign(h.people[0], { x: 0.4, y, cosmetics: { hat: 'hat_crown', cape: 'none' } }); CR.commit();
+      if (CR.nav.screen !== 'house') document.querySelector('.navTab[data-tab="house"]').click();
+      const scene = document.querySelector('#houseScene');
+      for (let n = 0; n < 8; n++) { await new Promise(requestAnimationFrame); const el = document.querySelector('[data-friend]'); scene.scrollLeft = el.offsetLeft - scene.clientWidth / 2; }
+      const r = document.querySelector('[data-friend]').getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height * 0.6];
+    }, 0.75 + (i % 2) * 0.13);
+    const before = JSON.stringify(await stored(page));
+    // all in one go, so the second finger is down before the browser has sent the first tap's click
+    await Promise.all([send('touchStart', [[...at, 1]]), send('touchEnd', []), send('touchStart', [[60, 170, 2]]), send('touchEnd', [])]);
+    await page.waitForTimeout(80);
+    const open = await page.locator('#dressHat').count();
+    if (!open || JSON.stringify(await stored(page)) !== before) wrong.push(`${i}: tray ${open}`);
+  }
+  expect(wrong).toEqual([]);
+});
+
 test('a finger that leaves the room, or slips just below the floor, leaves the thing in it', async ({ page }) => {
   const { drag } = await openHouse(page);
   const lamp = page.locator('[data-thing="room_lamp"]');
