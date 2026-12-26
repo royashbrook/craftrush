@@ -18,9 +18,15 @@ async function openStreet(page) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type,
     touchPoints: points.map(([x, y, id = 1]) => ({ x, y, id, radiusX: 8, radiusY: 8, force: 1 })) });
-  const drag = async (from, to, steps = 10) => {
+  // at the pace of a hand, and at rest before it lifts. Ten moves in no time at all look to the browser
+  // like a flick, now and then one that goes the other way
+  const drag = async (from, to, steps = 10, pace = 16) => {
     await send('touchStart', [from]);
-    for (let i = 1; i <= steps; i++) await send('touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
+    for (let i = 1; i <= steps; i++) {
+      await send('touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
+      if (pace) await page.waitForTimeout(pace);
+    }
+    if (pace) await page.waitForTimeout(120);
     await send('touchEnd', []);
   };
   await settled(page);

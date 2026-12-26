@@ -19,9 +19,14 @@ async function openHouse(page) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type,
     touchPoints: points.map(([x, y, id = 1]) => ({ x, y, id, radiusX: 8, radiusY: 8, force: 1 })) });
-  const drag = async (from, to, steps = 10) => {
+  /** `pace`: ms between moves, for a drag that scrolls. In no time at all it looks like a flick, either way. */
+  const drag = async (from, to, steps = 10, pace = 0) => {
     await send('touchStart', [from]);
-    for (let i = 1; i <= steps; i++) await send('touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
+    for (let i = 1; i <= steps; i++) {
+      await send('touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
+      if (pace) await page.waitForTimeout(pace);
+    }
+    if (pace) await page.waitForTimeout(120);
     await send('touchEnd', []);
   };
   return { send, drag };
@@ -62,7 +67,7 @@ test('a finger on the wall pans the room, and a finger on a thing moves only the
   expect(await scrolled(page)).toBe(was);
 
   const after = await stored(page);
-  await drag([330, 300], [130, 300]);
+  await drag([330, 300], [130, 300], 10, 16);
   await expect.poll(() => scrolled(page)).toBeGreaterThan(was + 100);
   expect(await stored(page)).toEqual(after);
 });
