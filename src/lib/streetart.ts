@@ -4,7 +4,7 @@
 // canvases and buying a house draws one. Hills and clouds are worked out from the
 // place on the whole street, so they run on from one tile to the next.
 import { blit, getSprite } from '../../js/assets.ts';
-import type { Folk, StreetSize } from '../../js/village.ts';
+import { BOARD, BOARD_HALF, type Folk, type StreetSize } from '../../js/village.ts';
 import type { Look, Outside, StreetLook } from '../../types/craftrush.js';
 
 export interface Tile {
@@ -130,12 +130,14 @@ function plot(g: G, t: Tile, cx: number) {
   const s = t.street, base = t.size.ground;
   box(g, s.road, cx - 25, base - 3, 50, 9);
   for (let c = 0; c < 50; c += 6) { box(g, s.kerb, cx - 25 + c, base - 4, 3, 1); box(g, s.kerb, cx - 25 + c, base + 6, 3, 1); }
-  for (const c of [-13, 10]) box(g, s.post, cx + c, base - 14, 3, 15);
-  box(g, s.post, cx - 21, base - 45, 42, 33);
-  box(g, s.kerb, cx - 19, base - 43, 38, 29);
+  for (const c of [-13, 10]) box(g, s.post, BOARD + c, base - 14, 3, 15);
+  box(g, s.post, BOARD - BOARD_HALF, base - 45, BOARD_HALF * 2, 33);
+  box(g, s.kerb, BOARD - BOARD_HALF + 2, base - 43, BOARD_HALF * 2 - 4, 29);
   const spr = getSprite('ui_house');
-  blit(g, spr, 0, cx - 6, base - 34, 13);
-  box(g, t.outside.tree.palette?.G ?? s.post, cx + 6, base - 35, 9, 3); box(g, t.outside.tree.palette?.G ?? s.post, cx + 9, base - 38, 3, 9);
+  // the plus first: it is what a phone still shows beside the house next door
+  const plus = t.outside.tree.palette?.G ?? s.post;
+  box(g, plus, BOARD - 16, base - 35, 9, 3); box(g, plus, BOARD - 13, base - 38, 3, 9);
+  blit(g, spr, 0, BOARD + 6, base - 34, 13);
 }
 
 export function drawTile(cv: HTMLCanvasElement, t: Tile) {

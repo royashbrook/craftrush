@@ -157,6 +157,23 @@ export function streetPlan(towns: StreetTown[], viewW: number, px: number) {
   return { rows, last, wide: left };
 }
 
+/** The board on a plot stands to the left of its middle, so that a phone shows its plus beside the house next door. */
+export const BOARD = 26, BOARD_HALF = 21;
+
+/**
+ * Where the street opens, in drawn pixels: home in the middle. With a plot next door, as much further along
+ * as shows more of its board, while all of the house stays in sight.
+ */
+export function streetStart(towns: StreetTown[], plan: ReturnType<typeof streetPlan>, key: string, view: number) {
+  const t = towns.findIndex((town) => town.houses.some((h) => h.key === key));
+  if (t < 0) return 0;
+  const n = towns[t].houses.findIndex((h) => h.key === key);
+  const lot = plan.rows[t].left + plan.rows[t].verge + LOT * n, middle = lot + (LOT - view) / 2;
+  if (towns[t].price === null || n < towns[t].houses.length - 1) return middle;
+  const whole = lot + 2, board = lot + LOT + BOARD + BOARD_HALF + 2 - view;
+  return Math.max(middle, Math.min(whole, board));
+}
+
 /** A villager's own bit of pavement: along the town's houses, spread out, never past its ends. */
 export function beat(i: number, of: number, town: StreetTown, verge: number, wide: number) {
   const from = town.houses.length ? verge - 6 : 12;

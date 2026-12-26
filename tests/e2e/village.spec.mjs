@@ -362,6 +362,177 @@ test('a waiting update does not cover the arrows or the sign', async ({ page }) 
   }
 });
 
+// Two fingers on one house, as when a child tries to zoom. Chromium sends no click after that, but
+// iOS sends one to whatever both fingers were on, so these send what it sends.
+test('two fingers never go in, open the plot, buy or get a wave, and one finger still does', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 3000 }));
+  const before = await text(page);
+  /** Fingers down on this one after another, all up again, then the click iOS sends. The last finger may land elsewhere. */
+  const press = (selector, fingers, last = selector) => page.evaluate(([selector, fingers, last]) => {
+    const el = document.querySelector(selector), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const send = (node, type, id) => node.dispatchEvent(new PointerEvent(type, { pointerId: 40 + id, pointerType: 'touch', isPrimary: id === 0, clientX: x + id * 9, clientY: y, bubbles: true, cancelable: true }));
+    const on = (id) => id && id === fingers - 1 ? document.querySelector(last) : el;
+    for (let id = 0; id < fingers; id++) send(on(id), 'pointerdown', id);
+    for (let id = 0; id < fingers; id++) send(on(id), 'pointerup', id);
+    el.dispatchEvent(new PointerEvent('click', { pointerId: 1, pointerType: 'mouse', detail: 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  }, [selector, fingers, last]);
+  const now = () => page.evaluate(() => [CR.nav.screen, !!document.querySelector('#plotBar'), [...document.querySelectorAll('.folk canvas')].filter((cv) => cv.style.translate).length]);
+
+  for (const fingers of [2, 3]) for (const what of ['[data-house="plains/0"]', '[data-plot="plains"]', '.folk']) {
+    await press(what, fingers);
+    expect(await now(), `${fingers} fingers on ${what}`).toEqual(['village', false, 0]);
+    // the other finger can be anywhere: the bar, the sky, another house
+    await press(what, fingers, '#navbar');
+    expect(await now(), `${what} and the bottom bar`).toEqual(['village', false, 0]);
+  }
+  await press('[data-plot="plains"]', 1);
+  expect(await now(), 'one finger opens the plot').toEqual(['village', true, 0]);
+  await press('#btnPlotBuy', 2);
+  expect(await text(page), 'two do not buy').toBe(before);
+  await press('#btnPlotClose', 1);
+  await press('.folk', 1);
+  expect(await now(), 'one gets a wave').toEqual(['village', false, 1]);
+  await press('.folk', 2);
+  // a key or a screen reader sends a click with no finger at all, and that counts even now
+  await page.locator('[data-plot="plains"]').press('Enter');
+  expect((await now())[1]).toBe(true);
+  await press('#btnPlotBuy', 1);
+  await expect(page.locator('[data-house]')).toHaveCount(2);
+  expect((await stored(page)).emeralds).toBe(2500);
+  await press('[data-house="plains/0"]', 1);
+  expect((await now())[0], 'one finger goes in').toBe('house');
+});
+
+test('the price on the plot can be read, in both themes', async ({ page }) => {
+  for (const query of ['', '?theme=neon']) {
+    await openStreet(page, JSON.stringify(NEW), query);
+    const contrast = await page.evaluate(() => {
+      const plot = document.querySelector('[data-plot]'), cv = plot.previousElementSibling, box = cv.getBoundingClientRect();
+      const words = plot.querySelector('.plotPrice').getBoundingClientRect(), px = box.width / cv.width;
+      // the board itself, just beside the words
+      const board = cv.getContext('2d').getImageData(Math.round((words.left - box.left) / px) - 2, Math.round((words.top + words.height / 2 - box.top) / px), 1, 1).data;
+      const ink = getComputedStyle(plot.querySelector('.plotPrice')).color.match(/\d+/g).map(Number);
+      const light = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => { const v = c[i] / 255; return sum + k * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+      const [a, b] = [light(ink), light(board)].sort((p, q) => q - p);
+      return (a + 0.05) / (b + 0.05);
+    });
+    expect(contrast, query || 'craft').toBeGreaterThan(4.5);
+  }
+});
+
+for (const [width, height] of [[320, 568], [375, 548], [390, 844], [430, 932]]) {
+  test(`a new player at ${width}x${height} sees that a house is for sale, beside all of their own`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openStreet(page);
+    const seen = await page.evaluate(() => {
+      // where the plus really is: the columns of the plot's drawing with a tall stroke of its green in them
+      const cv = document.querySelector('[data-plot]').previousElementSibling, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      const stroke = [];
+      for (let x = 0; x < cv.width; x++) {
+        let run = 0, best = 0;
+        for (let y = 0; y < cv.height; y++) { const i = (y * cv.width + x) * 4; run = d[i] === 0x3f && d[i + 1] === 0x8f && d[i + 2] === 0x35 ? run + 1 : 0; best = Math.max(best, run); }
+        if (best === 9) stroke.push(x);
+      }
+      // in drawn pixels along each tile: the house with its roof is 4 to 62
+      const at = (selector, from, to) => { const r = document.querySelector(selector).parentElement.getBoundingClientRect(), px = r.width / 66; return [r.left + from * px, r.left + to * px]; };
+      const house = at('[data-house]', 4, 62), plus = at('[data-plot]', stroke[0] - 3, stroke.at(-1) + 4), board = at('[data-plot]', 5, 47);
+      return { strokes: stroke.length, house, plus, board: Math.min(innerWidth, board[1]) - board[0], part: (Math.min(innerWidth, board[1]) - board[0]) / (board[1] - board[0]), wide: house[1] - house[0] };
+    });
+    expect(seen.strokes, 'one plus, three pixels thick').toBe(3);
+    expect(seen.house[0], 'the house is whole').toBeGreaterThanOrEqual(0);
+    expect(seen.house[1]).toBeLessThanOrEqual(width);
+    expect(seen.plus[1], 'and so is the plus on the board').toBeLessThanOrEqual(width);
+    expect(seen.part, 'a good half of the board').toBeGreaterThan(0.5);
+    expect(seen.wide, 'and the house is the main thing').toBeGreaterThan(seen.board * 1.8);
+  });
+}
+
+test('turning the screen keeps the place they panned to', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStreet(page, JSON.stringify(FULL));
+  const middle = () => page.evaluate(() => [...document.querySelectorAll('.lot')].map((el) => { const r = el.getBoundingClientRect(); return [Math.abs(r.left + r.width / 2 - innerWidth / 2), el.dataset.house]; }).sort((a, b) => a[0] - b[0])[0][1]);
+  await page.locator('#street').dispatchEvent('wheel');
+  await page.locator('[data-house="snowy/1"]').evaluate((el) => { const s = document.querySelector('#street'), r = el.getBoundingClientRect(); s.scrollLeft += r.left + r.width / 2 - innerWidth / 2; });
+  expect(await middle()).toBe('snowy/1');
+  for (const [width, height] of [[844, 390], [390, 844], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    await settled(page);
+    expect(await middle(), `${width}x${height}`).toBe('snowy/1');
+  }
+});
+
+/** The town whose sign is first in sight. */
+const town = (page) => page.evaluate(() => {
+  const step = document.querySelector('#btnTownPrev').getBoundingClientRect().right;
+  return [...document.querySelectorAll('.townSign')].find((el) => el.getBoundingClientRect().left >= step - 1)?.closest('.town').dataset.town;
+});
+
+test('quick taps on an arrow add up, and a finger on the street ends what an arrow started', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStreet(page, JSON.stringify({ ...FULL, world: { ...FULL.world, town: 'plains' } }));
+  // all while the street is still on its way to the first of them
+  await page.locator('#btnTownNext').evaluate((el) => { for (let i = 0; i < 4; i++) el.click(); });
+  await settled(page);
+  await expect.poll(() => town(page)).toBe('savanna');
+  await page.locator('#btnTownPrev').evaluate((el) => { for (let i = 0; i < 2; i++) el.click(); });
+  await settled(page);
+  await expect.poll(() => town(page)).toBe('desert');
+
+  // they pan on to somewhere else by hand, and the next tap goes on from there
+  await page.mouse.move(200, 200);
+  await page.mouse.down();
+  await page.mouse.move(100, 200, { steps: 4 });
+  await page.mouse.up();
+  await page.locator('[data-house="mushroom/1"]').evaluate((el) => el.scrollIntoView({ inline: 'center' }));
+  await settled(page);
+  await page.locator('#btnTownNext').click();
+  await settled(page);
+  await expect.poll(() => town(page)).toBe('end');
+});
+
+test('the sign of the town they are in stays in sight, however far they pan', async ({ page }) => {
+  await openStreet(page, JSON.stringify(FULL));
+  for (const [width, height] of [[390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await settled(page);
+    const missing = await page.evaluate(async () => {
+      const s = document.querySelector('#street'), out = [];
+      for (let left = 0; left < s.scrollWidth - s.clientWidth; left += 97) {
+        s.scrollLeft = left;
+        await new Promise(requestAnimationFrame);
+        // the town that fills the middle of the screen
+        const here = [...document.querySelectorAll('.town')].find((el) => { const r = el.getBoundingClientRect(); return r.left <= innerWidth / 2 && r.right > innerWidth / 2; });
+        const town = here.getBoundingClientRect(), r = here.querySelector('.townSign').getBoundingClientRect();
+        // pushed along by the end of its town, never off the side while there is room for it
+        const room = Math.min(town.right, innerWidth) - Math.max(town.left, 0);
+        if (room > r.width + 70 && (r.left < 0 || r.right > innerWidth)) out.push(`${here.dataset.town} at ${left}: ${Math.round(r.left)} to ${Math.round(r.right)}`);
+      }
+      return out;
+    });
+    expect(missing, `${width}x${height}`).toEqual([]);
+  }
+});
+
+test('buying a house and turning the screen draw again what they change, just as a fresh visit would', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 3000 }));
+  const tiles = () => page.evaluate(() => [...document.querySelectorAll('#street .tile')].map((cv) => cv.toDataURL()));
+  const fresh = async () => { await page.locator(PLAY).press('Enter'); await page.locator('#btnVillage').press('Enter'); await settled(page); return tiles(); };
+  const alone = await tiles();
+  await page.locator('[data-plot="plains"]').press('Enter');
+  await page.locator('#btnPlotBuy').press('Enter');
+  await expect(page.locator('[data-house]')).toHaveCount(2);
+  const bought = await tiles();
+  expect(bought[1], 'the first house has its number now').not.toBe(alone[1]);
+  expect(await fresh()).toEqual(bought);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await settled(page);
+  const turned = await tiles();
+  expect(turned[1]).not.toBe(bought[1]);
+  expect(await fresh()).toEqual(turned);
+});
+
 test('a mouse drags the street along, and letting go over a house does not go in', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await openStreet(page, JSON.stringify(FULL));

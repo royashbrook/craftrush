@@ -101,6 +101,13 @@ theme data in `themes/<id>/house.json`.
   first town. A house bought by someone who has only that playroom is that first house, so
   going back to v1.7.2 would show the playroom in its place, without what was put in the new
   house. Every other town house is safe.
+- **Where it opens.** Home in the middle. With a plot next door, `streetStart` goes as much
+  further along as shows more of its board, while all of the house stays in sight. So a
+  new player on an upright phone sees a whole house, and beside it a plus and a price.
+- **One finger.** iOS sends a click after two fingers on the same thing, as when a child
+  tries to zoom. `src/lib/oneFinger.ts` lets no click on the street count once a second
+  finger has joined the first. It is only for the street: in a run, one finger holds and
+  another may press.
 - **Tiles.** Each house is a small canvas of its own, drawn when the street opens or changes
   and not again. `streetSize` keeps a tile a whole number of screen pixels wide, or thin
   seams show between them.

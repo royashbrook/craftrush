@@ -319,6 +319,32 @@ test('the street fits every screen: big houses, whole pixels, and always more to
   }
 });
 
+test('the street opens at home, with the plot next door as far in sight as leaves the house whole', () => {
+  const start = (save, key, w, h) => {
+    const { px } = V.streetSize(w, h), view = w / px, towns = V.streetOf(save), plan = V.streetPlan(towns, w, px);
+    const from = V.streetStart(towns, plan, key, view);
+    const t = towns.findIndex((town) => town.houses.some((x) => x.key === key)), n = towns[t].houses.findIndex((x) => x.key === key);
+    return { from, view, lot: plan.rows[t].left + plan.rows[t].verge + V.LOT * n };
+  };
+  const board = V.LOT + V.BOARD - V.BOARD_HALF;
+  for (const [w, h] of [[320, 464], [375, 444], [390, 740], [430, 828], [844, 286], [820, 1076], [1180, 716]]) {
+    const { from, view, lot } = start(device(null), 'plains/0', w, h), at = `${w}x${h}`;
+    assert.ok(from <= lot + 4 && from + view >= lot + 62, `${at} the house is whole`);
+    assert.ok(from + view >= lot + board + 14, `${at} the plus on the board is in sight`);
+    assert.ok(from >= lot + (V.LOT - view) / 2 - 1e-9, `${at} never the other way`);
+    // no plot next door: home is simply in the middle
+    const full = start(device(JSON.stringify(FULL)), 'snowy/3', w, h);
+    assert.ok(Math.abs(full.from + full.view / 2 - full.lot - V.LOT / 2) < 1e-9, at);
+    const one = device(JSON.stringify(OPENS['real, several towns'].raw ? JSON.parse(OPENS['real, several towns'].raw) : null));
+    const first = start(one, 'plains/0', w, h);
+    assert.ok(Math.abs(first.from + first.view / 2 - first.lot - V.LOT / 2) < 1e-9, `${at} a house between two others`);
+  }
+  // once all of the board shows there is no reason to go further
+  const wide = start(device(null), 'plains/0', 844, 286);
+  assert.ok(wide.from + wide.view >= wide.lot + V.LOT + V.BOARD + V.BOARD_HALF);
+  assert.ok(wide.from < wide.lot - 20);
+});
+
 test('a stroll stays on its own bit of pavement and is always worth the walk', () => {
   for (const x of [10, 30, 50]) for (let at = 0; at < 1; at += 0.05) {
     const to = V.nextStop(x, 10, 50, at);

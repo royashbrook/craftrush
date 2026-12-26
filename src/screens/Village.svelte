@@ -12,8 +12,9 @@
   import { save, nav, commit, go } from '../lib/store.svelte.ts';
   import { Audio } from '../../js/audio.ts';
   import { currentHouse, goToHouse, type HouseRef } from '../../js/house.ts';
-  import { LOT, STREET, beat, buyHouse, streetOf, streetPlan, streetSize, type StreetTown } from '../../js/village.ts';
+  import { BOARD, LOT, STREET, beat, buyHouse, streetOf, streetPlan, streetSize, streetStart, type StreetTown } from '../../js/village.ts';
   import { drawFolk, drawTile, type Tile } from '../lib/streetart.ts';
+  import { oneFinger } from '../lib/oneFinger.ts';
   import { panByMouse } from '../lib/panByMouse.ts';
   import { stroll } from '../lib/stroll.ts';
   import { screenChanged } from '../lib/taps.ts';
@@ -34,23 +35,15 @@
   const plan = $derived(streetPlan(towns, viewW, size.px));
   const px = $derived(size.px);
 
-  /** The middle of a house, in drawn pixels from the left end. */
-  function middleOf(key: string) {
-    const t = towns.findIndex((town) => town.houses.some((h) => h.key === key));
-    if (t < 0) return 0;
-    return plan.rows[t].left + plan.rows[t].verge + LOT * (towns[t].houses.findIndex((h) => h.key === key) + 0.5);
-  }
-
   $effect(() => {
     if (!scene) return;
     const el = scene;
     const seen = new ResizeObserver(() => {
-      // home is in the middle until they pan. After that, whatever was there stays
+      // it opens at home until they pan. After that, whatever was there stays
       const middle = panned ? (el.scrollLeft + viewW / 2) / (plan.wide * px) : -1;
       viewW = el.clientWidth; viewH = el.clientHeight;
       void tick().then(() => {
-        const at = middle < 0 ? middleOf(currentHouse(save).key) * px : middle * plan.wide * px;
-        el.scrollLeft = at - viewW / 2;
+        el.scrollLeft = middle < 0 ? streetStart(towns, plan, currentHouse(save).key, viewW / px) * px : middle * plan.wide * px - viewW / 2;
       });
     });
     seen.observe(el);
@@ -135,7 +128,7 @@
 
 <svelte:window onkeydowncapture={onEscape} />
 
-<div id="village" class="overlay">
+<div id="village" class="overlay" use:oneFinger>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     id="street" bind:this={scene} onpointerdown={(e) => { taken(); panByMouse(e); }} onwheel={taken}
@@ -157,7 +150,7 @@
             <div class="tileBox" style="width:{LOT * px}px">
               <canvas class="tile" aria-hidden="true" use:tile={tileOf(t, i, row.verge + LOT * t.houses.length, LOT, { plot: true, treeLeft: true })}></canvas>
               <button class="lot plot" data-plot={t.id} aria-label="A new house in {t.name}, {t.price} emeralds" style="top:{Math.max(0, size.ground - 50) * px}px;bottom:{(size.high - size.ground - 12) * px}px" onclick={() => pick(t)}>
-                <span class="plotPrice"><span class="em"></span> {t.price}</span>
+                <span class="plotPrice" style="left:{BOARD * px}px;color:{STREET!.ink}"><span class="em"></span> {t.price}</span>
               </button>
             </div>
           {/if}
