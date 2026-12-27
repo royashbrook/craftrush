@@ -148,8 +148,8 @@ test('the music goes on after RESUME, and only then', async ({ page }) => {
     if (end === 'Escape') await page.keyboard.press('Escape'); else await page.locator(end).tap();
     await expect(page.locator('#hud')).toBeVisible();
     await expect.poll(notes, { message: `${what}: and back once the run goes on` }).toBeGreaterThan(quiet);
+    expect(await page.evaluate(() => CR.nav.stack), `${what}: no step back into the pause is left for after the run`).toEqual([]);
   }
-  expect(await page.evaluate(() => CR.nav.stack), 'nothing to go back to from the pause is left over').toEqual([]);
   await page.locator('#btnPause').tap();
   await page.locator('#btnQuit').tap();
   await expect(page.locator('#menu')).toBeVisible();
