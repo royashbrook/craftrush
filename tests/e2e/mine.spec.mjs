@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const key = 'craftrush_save_v1';
 const stored = (page) => page.evaluate((k) => localStorage.getItem(k), key);
 const old = { unlocked: ['steve'], level: 3, tutorialSeen: true, sound: false, sfx: false, music: false,
-  emeralds: 71, mine: { depth: 9, energy: 0, pickaxe: 'wood', inv: { diamond: 5 }, dug: ['1,1'] } };
+  emeralds: 71, mine: { depth: 9, energy: 0, pickaxe: 'wood', inv: { diamond: 5 }, mineCoins: 59, dug: ['1,1'] } };
 
 test('a trip to the mine from the street, and a souvenir after a reload', async ({ page, hasTouch }) => {
   const press = (s) => hasTouch ? page.locator(s).tap() : page.locator(s).click();
@@ -16,15 +16,22 @@ test('a trip to the mine from the street, and a souvenir after a reload', async 
   const before = await stored(page);
   expect(JSON.parse(before).mine).toEqual(old.mine);
   await press('#btnMine');
-  await expect(page.locator('#sellOre')).toContainText('300');
+  await expect(page.locator('.exchange')).toContainText('59 old coins');
+  await expect(page.locator('.tool')).toContainText('30 ore = 1 emerald');
+  await expect(page.locator('#mine .wallet')).toContainText('359 ore');
+  await expect(page.locator('#sellOre')).toContainText('11');
   expect(await stored(page)).toBe(before);
   await press('.rock:nth-of-type(2)');
   const dig = JSON.parse(await stored(page));
   expect(dig.mine.depth).toBe(10);
-  const total = Number((await page.locator('#sellOre').innerText()).match(/\d+/)[0]);
-  expect(total).toBeGreaterThan(300);
+  expect(dig.mine.mineCoins).toBe(59);
+  await expect(page.locator('#sellOre')).toContainText('12');
   await press('#sellOre');
+  await expect(page.locator('#barEmeralds')).toHaveText('83');
+  await expect(page.locator('.exchange')).toHaveCount(0);
+  await expect(page.locator('#mine .wallet')).toContainText('2 ore');
   await press('#upgrade');
+  await expect(page.locator('#barEmeralds')).toHaveText('82');
   await press('[data-find=mine_bloom]');
   await page.reload();
   await press('#btnVillage');
@@ -32,10 +39,13 @@ test('a trip to the mine from the street, and a souvenir after a reload', async 
   await expect(page.locator('.tool')).toContainText('Stone');
   await expect(page.locator('#sellOre')).toBeDisabled();
   const saved = JSON.parse(await stored(page));
-  expect(saved.mine).toEqual({ ...old.mine, depth: 10, inv: {}, pickaxe: 'stone', mineCoins: total - 280 });
-  expect(saved.emeralds).toBe(71);
+  const { mineCoins, ...kept } = old.mine;
+  expect(saved.mine).toEqual({ ...kept, depth: 10, inv: {}, pickaxe: 'stone', orePoints: 2 });
+  expect(saved.emeralds).toBe(74);
+  await expect(page.locator('#barEmeralds')).toHaveText('74');
   await press('[data-tab=play]');
   await expect(page.locator('#street')).toBeVisible();
+  await expect(page.locator('#barEmeralds')).toHaveText('74');
   await press('[data-tab=house]');
   await press('#btnThings');
   await press('[data-card=mine_bloom]');
