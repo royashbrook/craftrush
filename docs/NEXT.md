@@ -107,10 +107,11 @@ worth stands. The world map stays out.
 
 Players missed digging to earn a better pick. The street opens straight into one
 shaft. No energy or waiting. One tap takes one seam, with a triple vein every ten.
-The old names for picks and ore stay in the save, not all on screen. The five
-upgrades cost 30, 140, 340, 620 and 1000 mine coins. Always taking the cheapest
-rock and selling when ready gets them at depths 13, 39, 78, 139 and 207.
-Mine coins also buy two decorations for the house. They never buy emeralds.
+The old names for picks and ore stay in the save, not all on screen.
+Players wanted their digging to count towards a house, too. With #162 a sale
+pays emeralds. Spend them anywhere, or bring run earnings to the mine. The
+five upgrades cost 1, 4, 11, 20 and 33 emeralds. Two mine decorations cost
+8 and 23. See `docs/BALANCE.md` for the rates and `docs/HANDOFF.md` for old saves.
 
 ## Product direction
 

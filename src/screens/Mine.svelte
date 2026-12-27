@@ -4,13 +4,13 @@
   import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
   import { Audio } from '../../js/audio.ts';
-  import { bag, coins, depth, dig, FINDS, PICKS, seam, sell, spend, tier } from '../../js/mine.ts';
+  import { bag, depth, dig, FINDS, ORE_PER_EMERALD, PICKS, seam, sell, spend, tier } from '../../js/mine.ts';
 
   const m = $derived(save.mine);
   const level = $derived(tier(m));
   const next = $derived(PICKS[level + 1]);
-  const wallet = $derived(coins(m));
   const worth = $derived(bag(m));
+  const payout = $derived(Math.floor(worth / ORE_PER_EMERALD));
   let lane = $state(1);
   let news = $state('Tap a rock to dig down!');
   function finish(line: string, sound: 'buy' | 'pop') {
@@ -21,11 +21,12 @@
     const ore = seam(m)[at];
     if (!dig(m, at)) { news = 'Could not dig here'; return; }
     lane = at;
-    finish('+' + ore.amount + ' ' + ore.name + ' in the bag', 'pop');
+    finish(ore.name + '! +' + ore.worth + ' ore', 'pop');
   }
   function cashOut() {
-    const total = worth;
-    if (sell(m)) finish('Sold for ' + total + ' coins!', 'buy');
+    const total = payout;
+    if (sell(save)) finish('Sold for ' + total + (total === 1 ? ' emerald!' : ' emeralds!'), 'buy');
+    else news = 'Could not sell. Bag kept.';
   }
   function buy(id: string, line: string) {
     if (!spend(save, id)) { news = 'Could not buy that'; return; }
@@ -38,7 +39,7 @@
   <div class="pit">
     <div class="readout">
       <b>{depth(m)} m</b>
-      <b class="wallet">{wallet} coins</b>
+      <b class="wallet">Bag: {worth} ore</b>
     </div>
     <div class="shaft" style:--drop={-(depth(m) % 4) * 12 + 'px'}>
       <div class="beam"></div>
@@ -51,33 +52,42 @@
           {#key depth(m)}<div class="swing"><Sprite name="folk_miner" scale={4} /><Sprite name="ui_pickaxe" /></div>{/key}
         </div>
         {#each seam(m) as ore, i}
-          <button class="rock {ore.id}" aria-label="Dig {ore.name}, worth {ore.worth} coins" onclick={() => swing(i)}>
+          <button class="rock {ore.id}" aria-label="Dig {ore.name}, worth {ore.worth} ore" onclick={() => swing(i)}>
             <svg viewBox="0 0 24 18" shape-rendering="crispEdges" aria-hidden="true">
               <path style="fill:var(--rock-dark)" d="M0 8h6v2h4v4H5v2H0zM17 0h2v4h-2v2h-4V4h4zM20 12h4v4h-4z" />
               <path fill="currentColor" d="M4 4h2V2h5v5H9v2H4zM13 9h2V7h5v6h-2v2h-5zM6 12h4v4H6z"/>
               <path fill="white" opacity=".65" d="M4 4h2V2h5v2H6v2H4zM13 9h2V7h5v2h-5v2h-2zM6 12h4v1H6z"/>
             </svg>
-            <span>{ore.name} · {ore.worth}</span>
+            <span>{ore.name} +{ore.worth}</span>
           </button>
         {/each}
       </div>
     </div>
     <div class="tools">
-      <div class="tool"><Sprite name="ui_pickaxe" />{PICKS[level].name} pick · ×{level + 1}</div>
-      <button class="houseBtn buy" id="sellOre" disabled={!worth} onclick={cashOut}>
-        <Sprite name="ui_bag" />{worth ? 'Sell for ' + worth : 'Empty bag'}
+      <div class="tool"><Sprite name="ui_pickaxe" />{PICKS[level].name} pick
+        <span>{ORE_PER_EMERALD} ore = 1 emerald</span>
+      </div>
+      {#if m.mineCoins}
+        <div class="exchange">{m.mineCoins} old coins in bag · 1 coin = 1 ore</div>
+      {/if}
+      <button class="houseBtn buy" id="sellOre" disabled={!payout} onclick={cashOut}>
+        {#if payout}
+          Sell for <span class="em" aria-hidden="true"></span>{payout}<span class="mmSr"> emeralds</span>
+        {:else}
+          <Sprite name="ui_bag" />{ORE_PER_EMERALD - worth} ore to go
+        {/if}
       </button>
       {#if next}
-        <button class="houseBtn play" id="upgrade" disabled={wallet < next.cost}
+        <button class="houseBtn play" id="upgrade" disabled={save.emeralds < next.cost}
           onclick={() => buy(next.id, next.name + ' pick equipped!')}>
-          {next.name} pick · {next.cost}
+          {next.name} pick <span class="em" aria-hidden="true"></span>{next.cost}<span class="mmSr"> emeralds</span>
         </button>
       {/if}
       <div class="label">For your house</div>
       {#each FINDS as item}
-        <button class="houseBtn" data-find={item.id} disabled={wallet < item.cost}
+        <button class="houseBtn" data-find={item.id} disabled={save.emeralds < item.cost}
           onclick={() => buy(item.id, item.name + ' in House → Things')}>
-          <Sprite name={item.sprite} />{item.name} · {item.cost}
+          <Sprite name={item.sprite} />{item.name} <span class="em" aria-hidden="true"></span>{item.cost}<span class="mmSr"> emeralds</span>
         </button>
       {/each}
     </div>
@@ -120,7 +130,9 @@
   .rock span { color: var(--ink); font: 900 13px var(--font-ui); text-shadow: var(--text-shadow-1); }
   .rock:active { background: var(--sign); }
   .tools { display: grid; grid-template-columns: repeat(2, 1fr); align-content: center; gap: 5px; padding: 8px; background: var(--surface-raised); }
-  .tool, .label, #sellOre:has(+ .label) { grid-column: 1/-1; }
+  .tool, .label, .exchange, #sellOre:has(+ .label) { grid-column: 1/-1; }
+  .tool span { margin-left: auto; font-size: 13px; }
+  .exchange { font-size: 13px; }
   .tool, .label { display: flex; align-items: center; gap: 6px; min-height: 24px; }
   .tools button { font-size: 13px; padding: 2px; gap: 4px; }
   .tools button:disabled { background: var(--surface-tile); color: var(--ink-dim); cursor: default; }
