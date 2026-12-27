@@ -21,9 +21,10 @@
   // where the run left off (or the boss track) once this closes
   $effect(() => {
     Audio.stopMusic();
-    // only pick the run's music back up if the run is actually resuming; leaving
-    // for the shop keeps it suspended and the shop starts its own
-    return () => { if (save.sound && !nav.paused) Audio.music(game.state === 'boss' ? 'boss' : 'run'); };
+    // only pick the run's music back up if the run is actually resuming: not on the way to the
+    // shop, and not after giving up. Asked of the game, because in here `nav` still says what it
+    // said before the change
+    return () => { if (save.sound && !game.paused && game.state !== 'menu') Audio.music(game.state === 'boss' ? 'boss' : 'run'); };
   });
 
   function resume() {

@@ -120,6 +120,39 @@ for (const size of [[320, 568], [390, 844], [844, 390], [1180, 820]]) {
   });
 }
 
+test('the music goes on after RESUME, and only then', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // sound effects off, so that every note counted is music
+  await page.addInitScript((raw) => {
+    localStorage.setItem('craftrush_save_v1', raw);
+    window.notes = 0;
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (...a) { window.notes++; return start.apply(this, a); };
+  }, JSON.stringify({ ...SAVE, sound: true, music: true, sfx: false }));
+  await page.goto('/');
+  const notes = () => page.evaluate(() => window.notes);
+  await page.locator('#btnPlayShooter').tap();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => { CR.paused = true; });   // the run stands still, so it can't end meanwhile
+  await expect.poll(notes).toBeGreaterThan(0);
+  for (const way of [[], [SHOP, PLAY], [HOUSE, PLAY]]) {
+    await page.locator('#btnPause').tap();
+    await expect(page.locator('#btnResume')).toBeVisible();
+    const quiet = await notes();
+    for (const step of way) await page.locator(step).tap();
+    await page.waitForTimeout(300);   // three beats
+    expect(await notes(), `${way}: quiet while paused`).toBe(quiet);
+    await page.locator('#btnResume').tap();
+    await expect.poll(notes, { message: `${way}: and back after RESUME` }).toBeGreaterThan(quiet);
+  }
+  await page.locator('#btnPause').tap();
+  await page.locator('#btnQuit').tap();
+  await expect(page.locator('#menu')).toBeVisible();
+  const over = await notes();
+  await page.waitForTimeout(300);
+  expect(await notes(), 'the music of the run ends with it').toBe(over);
+});
+
 // Back on the menu uses up the one history entry that the game keeps to be told of the gesture. It has to
 // be there again before there is anything to lose, or the next back closes the game with the run in it.
 const inGame = (page) => page.url() !== 'about:blank';
