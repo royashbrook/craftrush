@@ -47,6 +47,10 @@
     game.paused = open;
     togglePause(open);
   }
+  // The pause screen stops the music. However the pause ends, the run gets its own back.
+  $effect(() => {
+    if (nav.playing && !nav.paused && (game?.state === 'run' || game?.state === 'boss')) Audio.music(game.state);
+  });
 
   onMount(() => {
     let stop = () => {};

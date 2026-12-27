@@ -17,14 +17,9 @@
   const cameraLabel = $derived((CAMERAS[save.camera] || CAMERAS.far).label);
   const soundLabel = $derived(save.sound ? 'ALL SOUND ON' : 'ALL SOUND OFF');
 
-  // don't let the music sequencer pile up notes while paused; pick back up
-  // where the run left off (or the boss track) once this closes
-  $effect(() => {
-    Audio.stopMusic();
-    // only pick the run's music back up if the run is actually resuming; leaving
-    // for the shop keeps it suspended and the shop starts its own
-    return () => { if (save.sound && !nav.paused) Audio.music(game.state === 'boss' ? 'boss' : 'run'); };
-  });
+  // don't let the music sequencer pile up notes while paused. It starts again in +page.svelte
+  // when the pause ends, which can happen on another screen than this one
+  $effect(() => { Audio.stopMusic(); });
 
   function resume() {
     Audio.sfx('click');

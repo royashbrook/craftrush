@@ -120,6 +120,44 @@ for (const size of [[320, 568], [390, 844], [844, 390], [1180, 820]]) {
   });
 }
 
+test('the music goes on after RESUME, and only then', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // sound effects off, so that every note counted is music
+  await page.addInitScript((raw) => {
+    localStorage.setItem('craftrush_save_v1', raw);
+    window.notes = 0;
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (...a) { window.notes++; return start.apply(this, a); };
+  }, JSON.stringify({ ...SAVE, sound: true, music: true, sfx: false }));
+  await page.goto('/');
+  const notes = () => page.evaluate(() => window.notes);
+  await page.locator('#btnPlayShooter').tap();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => { CR.paused = true; });   // the run stands still, so it can't end meanwhile
+  await expect.poll(notes).toBeGreaterThan(0);
+  // Escape goes on with the run from any screen, also from one that has taken the pause screen's place
+  for (const [way, end] of [[[], '#btnResume'], [[SHOP, PLAY], '#btnResume'], [[HOUSE, PLAY], '#btnResume'],
+    [[], 'Escape'], [['#btnPauseShop'], 'Escape'], [[HOUSE], 'Escape'], [[MORE], 'Escape']]) {
+    const what = [...way, end].join(' ');
+    await page.locator('#btnPause').tap();
+    await expect(page.locator('#btnResume')).toBeVisible();
+    const quiet = await notes();
+    for (const step of way) await page.locator(step).tap();
+    await page.waitForTimeout(300);   // three beats
+    expect(await notes(), `${what}: quiet while paused`).toBe(quiet);
+    if (end === 'Escape') await page.keyboard.press('Escape'); else await page.locator(end).tap();
+    await expect(page.locator('#hud')).toBeVisible();
+    await expect.poll(notes, { message: `${what}: and back once the run goes on` }).toBeGreaterThan(quiet);
+    expect(await page.evaluate(() => CR.nav.stack), `${what}: no step back into the pause is left for after the run`).toEqual([]);
+  }
+  await page.locator('#btnPause').tap();
+  await page.locator('#btnQuit').tap();
+  await expect(page.locator('#menu')).toBeVisible();
+  const over = await notes();
+  await page.waitForTimeout(300);
+  expect(await notes(), 'the music of the run ends with it').toBe(over);
+});
+
 // Back on the menu uses up the one history entry that the game keeps to be told of the gesture. It has to
 // be there again before there is anything to lose, or the next back closes the game with the run in it.
 const inGame = (page) => page.url() !== 'about:blank';

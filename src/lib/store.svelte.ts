@@ -139,6 +139,7 @@ export function togglePause(force?: boolean) {
   } else {
     nav.paused = false;
     nav.screen = beforePause;
+    nav.stack = [];   // Escape can end the pause from the shop: no step back to the pause screen is left for after the run
   }
 }
 
