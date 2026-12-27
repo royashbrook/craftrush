@@ -30,6 +30,8 @@ interface ScreenDefinition {
   tab?: 'play' | 'shop' | 'house' | 'settings';
   title: string;
   parent?: Screen;
+  /** takes the whole window, bar and all, where the others keep the run's column */
+  wide?: boolean;
 }
 
 export const save = $state<Save>(loadSave());
@@ -65,11 +67,11 @@ export const SCREENS: Record<Screen, ScreenDefinition> = {
   // Pause is a screen, not a flag. That is what lets you step from a paused run
   // into the shop and have BACK bring you back to the pause menu rather than
   // dumping you out of the run.
-  pause:     { title: 'Paused' },
+  pause:     { tab: 'play',  title: 'Paused' },
   shop:      { tab: 'shop',  title: 'Skins & Shop' },
-  village:   { tab: 'house', title: 'My Village' },
-  mine:      { tab: 'house', title: 'Mine', parent: 'village' },
-  house:     { tab: 'house', title: 'My House' },
+  village:   { tab: 'house', title: 'My Village', wide: true },
+  mine:      { tab: 'house', title: 'Mine', parent: 'village', wide: true },
+  house:     { tab: 'house', title: 'My House', wide: true },
   more:      { tab: 'settings', title: 'Settings' },
   about:     { tab: 'settings', title: 'About', parent: 'more' },
   goals:     { tab: 'settings', title: 'Goals', parent: 'more' },
@@ -84,8 +86,12 @@ export const SCREENS: Record<Screen, ScreenDefinition> = {
  * A screen with a parent always pushes. Passing `push: true` explicitly forces
  * it even when the target has no parent, which is how stepping from a paused
  * run into the shop still comes back to the pause menu.
+ *
+ * A paused run has the pause screen where the menu would be. The menu cannot
+ * resume a run, and a new one started there would end the paused one unasked.
  */
 export function go(screen: Screen, { push }: { push?: boolean } = {}) {
+  if (screen === 'menu' && nav.playing && nav.paused) screen = 'pause';
   if (screen === nav.screen) return;
   const def = SCREENS[screen] || {};
   if (push === true || (push !== false && def.parent)) nav.stack = [...nav.stack, nav.screen];
@@ -159,7 +165,7 @@ export function initHistory(pushState: (url: string, state: { cr: boolean }) => 
     // mid-run, back means "wait, stop" rather than "go somewhere"
     if (nav.playing && !nav.paused) { pauseRun(); arm(); return; }
     if (back()) { arm(); return; }
-    if (nav.screen !== 'menu') { go('menu', { push: false }); arm(); return; }
+    if (nav.screen !== 'menu') { go('menu', { push: false }); arm(); return; }   // or stay on the pause screen
     // at the menu with nothing behind it: let the gesture close the app
   };
   window.addEventListener('popstate', onPopState);

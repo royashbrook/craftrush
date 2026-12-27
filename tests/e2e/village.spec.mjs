@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { OPENS, REFUSED, VILLAGE_KEYS } from '../fixtures/house-saves.mjs';
 import { settled } from '../support/held-clock.mjs';
@@ -8,6 +9,7 @@ import { settled } from '../support/held-clock.mjs';
 const KEY = 'craftrush_save_v1';
 const FULL = OPENS['all eight towns, every house full'].save;
 const NEW = { level: 2, emeralds: 0, unlocked: ['steve'], tutorialSeen: true };
+const BOARD_FACE = JSON.parse(readFileSync(new URL('../../themes/craft/house.json', import.meta.url), 'utf8')).street.kerb;
 const SIZES = [[390, 844], [844, 390], [820, 1180], [1180, 820], [320, 568]];
 const HOUSE = '.navTab[data-tab="house"]', PLAY = '.navTab[data-tab="play"]';
 
@@ -421,6 +423,71 @@ test('the price on the plot can be read, in both themes', async ({ page }) => {
   }
 });
 
+/** A new player's town with this many houses, so that the next one costs 500, 900 or 1600. */
+const row = (houses) => JSON.stringify({ ...NEW, world: { town: 'plains', house: houses - 1, carry: null, towns: { plains: { unlocked: true, villagers: {}, houses: Array.from({ length: houses }, () => ({ style: 'plains', decor: [], people: [] })) } } } });
+/** Pans the whole street and names every place where these words show and are cut, or are whole and do not show. */
+const cutWords = (page, selector, by) => page.evaluate(async ([selector, by]) => {
+  const s = document.querySelector('#street'), edge = s.getBoundingClientRect(), out = [];
+  const over = [...document.querySelectorAll('.townStep, #btnMine')].map((el) => el.getBoundingClientRect());
+  let shown = 0;
+  const wrong = () => [...document.querySelectorAll(selector)].flatMap((el) => {
+    const r = el.getBoundingClientRect(), shows = getComputedStyle(el).visibility === 'visible';
+    // how much room there is on the side with the least: below nothing, and it is cut
+    const room = Math.min(r.left - edge.left, edge.right - r.right, ...over.filter((o) => o.bottom > r.top && o.top < r.bottom).map((o) => Math.max(r.left - o.right, o.left - r.right)));
+    if (shows && room >= 0) shown++;
+    if (room <= -r.width) return [];   // nobody sees any of it
+    return Math.abs(room) < 3 || shows === room >= 0 ? [] : [`${el.textContent.trim()} at ${Math.round(s.scrollLeft)}: ${Math.round(room)} to spare, ${shows ? 'shown' : 'hidden'}`];
+  });
+  for (let left = 0; left <= s.scrollWidth - s.clientWidth + by; left += by) {
+    s.scrollLeft = left;
+    // the street looks again when the browser says it has scrolled. However long that takes, it has to come out right
+    let bad = [];
+    for (let frame = 0; frame < 60; frame++) {
+      await new Promise(requestAnimationFrame);
+      bad = wrong();
+      if (!bad.length) break;
+    }
+    out.push(...bad);
+    if (out.length > 4) break;
+  }
+  return { out, shown: shown > 0 };
+}, [selector, by]);
+
+for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+  test(`a price or a town's name is whole or not there, wherever the street is panned to, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [houses, price] of [[1, '500'], [2, '900'], [3, '1600']]) {
+      await page.goto('about:blank');
+      await openGame(page);
+      await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, row(houses)]);
+      await page.reload();
+      await page.locator('#btnVillage').press('Enter');
+      await settled(page);
+      await expect(page.locator('.plotPrice')).toHaveText(price);
+      expect(await cutWords(page, '.plotPrice', 23), price).toEqual({ out: [], shown: true });
+    }
+    await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, JSON.stringify(FULL)]);
+    await page.reload();
+    await page.locator('#btnVillage').press('Enter');
+    await settled(page);
+    expect(await cutWords(page, '.townSign', 61), 'signs').toEqual({ out: [], shown: true });
+  });
+}
+
+for (const [width, height] of SIZES) {
+  test(`the price stands on the board, not beside it, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openStreet(page, row(3));   // the longest price there is
+    const under = await page.evaluate(() => {
+      const plot = document.querySelector('[data-plot]'), cv = plot.previousElementSibling, box = cv.getBoundingClientRect(), px = box.width / cv.width;
+      const r = plot.querySelector('.plotPrice').getBoundingClientRect(), g = cv.getContext('2d');
+      const at = (x, y) => [...g.getImageData(Math.floor((x - box.left) / px), Math.floor((y - box.top) / px), 1, 1).data].slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('');
+      return [r.left, (r.left + r.right) / 2, r.right].flatMap((x) => [r.top, r.bottom].map((y) => `#${at(x, y)}`));
+    });
+    expect(under).toEqual(Array(6).fill(BOARD_FACE));
+  });
+}
+
 for (const [width, height] of [[320, 568], [375, 548], [390, 844], [430, 932]]) {
   test(`a new player at ${width}x${height} sees that a house is for sale, beside all of their own`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -429,7 +496,7 @@ for (const [width, height] of [[320, 568], [375, 548], [390, 844], [430, 932]]) 
       // where the plus really is: the columns of the plot's drawing with a tall stroke of its green in them
       const cv = document.querySelector('[data-plot]').previousElementSibling, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
       const stroke = [];
-      for (let x = 0; x < cv.width; x++) {
+      for (let x = 7; x < 45; x++) {   // inside the board's frame: the tree beside it has the same green
         let run = 0, best = 0;
         for (let y = 0; y < cv.height; y++) { const i = (y * cv.width + x) * 4; run = d[i] === 0x3f && d[i + 1] === 0x8f && d[i + 2] === 0x35 ? run + 1 : 0; best = Math.max(best, run); }
         if (best === 9) stroke.push(x);

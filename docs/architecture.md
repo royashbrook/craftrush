@@ -39,6 +39,16 @@ Rendering currently draws the latest state without interpolation. This is not a
 claim of improved frame rate or a complete deterministic replay system: inputs
 arrive on browser events and some visual effects still use randomness.
 
+## a paused run
+
+A run stays paused for as long as the player looks around: the shop, the house, the street,
+the mine and the settings all open over it. While one is paused, the pause screen stands
+where the menu does. `go('menu')` in `src/lib/store.svelte.ts` is the one place that says so,
+so Play in the bar, the green Play buttons and the back gesture all end on RESUME, and no
+screen has to know about it. The back gesture stays on the pause screen instead of closing the
+game with the run in it. A new run takes GIVE UP first, the only button that ends a paused
+one. `tests/e2e/pause-return.spec.mjs` walks every way out and back.
+
 ## the house
 
 The house ([#150](https://github.com/royashbrook/craftrush/issues/150)) sits beside
@@ -104,6 +114,9 @@ theme data in `themes/<id>/house.json`.
 - **Where it opens.** Home in the middle. With a plot next door, `streetStart` goes as much
   further along as shows more of its board, while all of the house stays in sight. So a
   new player on an upright phone sees a whole house, and beside it a plus and a price.
+- **Whole words.** A price cut off by the side of the screen reads as a smaller one, so
+  `src/lib/whole.ts` hides a price or a town's sign while any of it is cut off or behind a
+  button. The price starts under the plus, on the side of the board that a phone shows.
 - **One finger.** iOS sends a click after two fingers on the same thing, as when a child
   tries to zoom. `src/lib/oneFinger.ts` lets no click on the street count once a second
   finger has joined the first. It is only for the street: in a run, one finger holds and

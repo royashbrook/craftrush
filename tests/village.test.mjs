@@ -208,6 +208,7 @@ const real = (file) => readFileSync(new URL(`fixtures/real-old-saves/${file}.jso
 const PLAYROOMS = {
   'never painted': JSON.stringify({ ...OPENS['one flat playroom'].save, roomTier: 'cabin' }),
   painted: JSON.stringify(OPENS['one flat playroom'].save),
+  'furniture, and no friends list at all': JSON.stringify({ ...OPENS['one flat playroom'].save, roomTier: 'cabin', playmates: undefined }),
   'real, friends and no furniture': real('playmates-played'),
   'real, painted': real('furniture-played'),
 };
