@@ -132,6 +132,23 @@ a present and not a way to make emeralds.
 
 The run itself is unchanged by the village, and so is the report above.
 
+### Mining with the same wallet (#162)
+
+One emerald takes 30 ore. Coal gives 1, copper 2, iron 3. Every tenth rock
+triples that base. Each pick upgrade adds one extra ore every second layer,
+after the multiplier. The top pick is better without multiplying income by six.
+
+Taking the richest rock at every depth for 12,000 taps, at two taps per
+second and ignoring time spent selling, averages 11.3 emeralds per minute
+with wood and 21.3 with Starsteel. Even 240 taps in a minute with nothing
+but iron and Starsteel give at most (240 × 3 + 24 × 6 + 120 × 5) / 30 = 48.8.
+This is a comparison at those tap rates, not a limit on faster fingers.
+
+For comparison, the 11 wins in 12 normal runs (both modes, levels 1 to 6,
+skilled policy, seed 1) paid 55 to 84 per minute of simulation, rounded.
+These are the engine's run rewards before any streak bonus, excluding menus.
+Losing a run can pay less than digging.
+
 ## Comparison with the genre
 
 [Count Masters](https://apps.apple.com/us/app/count-masters-crowd-runner-3d/id1568245971)

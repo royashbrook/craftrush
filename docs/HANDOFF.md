@@ -26,18 +26,22 @@ mode-selection step. `main` is the deployed branch.
 
 **The houses came back** in [#150](https://github.com/royashbrook/craftrush/issues/150),
 because players kept asking for them. The reset's goal still holds: the run is the
-product. So it is a place to spend run emeralds, one tap away, and it earns nothing.
+product. The house is a place to spend emeralds, one tap away, and it earns nothing.
 
 **The village street came back** in [#156](https://github.com/royashbrook/craftrush/issues/156),
 because a house alone was not the village they missed. VILLAGE on the menu opens one
 street with every house in the save, town by town, and the old villagers walking about.
-House in the bar goes straight home. Another house costs run emeralds. Villagers earn
+House in the bar goes straight home. Another house costs emeralds. Villagers earn
 nothing and ask for nothing; `home.lastCollect` and their counts are never written. The
 world map, hiring and idle income stay out.
 
 **The mine** (#158) opens from the street. Only a dig, sale or purchase changes the
 save. The old depth, pick and ore count. The map, energy and timestamp fields stay
-untouched. Coins in `mine.mineCoins` never pay for anything on the emerald shelf.
+untouched. Since #162 the mine uses the same emeralds as the shop. Opening it
+does not exchange anything. On sale only, count each old `mine.mineCoins` coin as
+one ore point and use the original prices for known `mine.inv` entries. Pay one
+emerald per 30 points and carry the remainder in `mine.orePoints`. Remove only
+the redeemed balances. Nothing changes about how a run settles.
 
 ## The standalone deploy and old-address handoff
 
