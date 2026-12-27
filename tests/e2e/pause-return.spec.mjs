@@ -135,16 +135,21 @@ test('the music goes on after RESUME, and only then', async ({ page }) => {
   await expect(page.locator('#hud')).toBeVisible();
   await page.evaluate(() => { CR.paused = true; });   // the run stands still, so it can't end meanwhile
   await expect.poll(notes).toBeGreaterThan(0);
-  for (const way of [[], [SHOP, PLAY], [HOUSE, PLAY]]) {
+  // Escape goes on with the run from any screen, also from one that has taken the pause screen's place
+  for (const [way, end] of [[[], '#btnResume'], [[SHOP, PLAY], '#btnResume'], [[HOUSE, PLAY], '#btnResume'],
+    [[], 'Escape'], [['#btnPauseShop'], 'Escape'], [[HOUSE], 'Escape'], [[MORE], 'Escape']]) {
+    const what = [...way, end].join(' ');
     await page.locator('#btnPause').tap();
     await expect(page.locator('#btnResume')).toBeVisible();
     const quiet = await notes();
     for (const step of way) await page.locator(step).tap();
     await page.waitForTimeout(300);   // three beats
-    expect(await notes(), `${way}: quiet while paused`).toBe(quiet);
-    await page.locator('#btnResume').tap();
-    await expect.poll(notes, { message: `${way}: and back after RESUME` }).toBeGreaterThan(quiet);
+    expect(await notes(), `${what}: quiet while paused`).toBe(quiet);
+    if (end === 'Escape') await page.keyboard.press('Escape'); else await page.locator(end).tap();
+    await expect(page.locator('#hud')).toBeVisible();
+    await expect.poll(notes, { message: `${what}: and back once the run goes on` }).toBeGreaterThan(quiet);
   }
+  expect(await page.evaluate(() => CR.nav.stack), 'nothing to go back to from the pause is left over').toEqual([]);
   await page.locator('#btnPause').tap();
   await page.locator('#btnQuit').tap();
   await expect(page.locator('#menu')).toBeVisible();
