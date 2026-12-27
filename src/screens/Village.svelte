@@ -9,15 +9,16 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { save, nav, commit, go } from '../lib/store.svelte.ts';
+  import { save, commit, go } from '../lib/store.svelte.ts';
   import { Audio } from '../../js/audio.ts';
   import { currentHouse, goToHouse, type HouseRef } from '../../js/house.ts';
-  import { BOARD, LOT, STREET, beat, buyHouse, streetOf, streetPlan, streetSize, streetStart, type StreetTown } from '../../js/village.ts';
-  import { drawFolk, drawTile, type Tile } from '../lib/streetart.ts';
+  import { LOT, STREET, beat, buyHouse, streetOf, streetPlan, streetSize, streetStart, type StreetTown } from '../../js/village.ts';
+  import { PLUS, drawFolk, drawTile, type Tile } from '../lib/streetart.ts';
   import { oneFinger } from '../lib/oneFinger.ts';
   import { panByMouse } from '../lib/panByMouse.ts';
   import { stroll } from '../lib/stroll.ts';
   import { screenChanged } from '../lib/taps.ts';
+  import { wholeWords } from '../lib/whole.ts';
   import Sprite from '../lib/Sprite.svelte';
 
   const towns = $derived(streetOf(save));
@@ -44,11 +45,14 @@
       viewW = el.clientWidth; viewH = el.clientHeight;
       void tick().then(() => {
         el.scrollLeft = middle < 0 ? streetStart(towns, plan, currentHouse(save).key, viewW / px) * px : middle * plan.wide * px - viewW / 2;
+        wholeWords(el);
       });
     });
     seen.observe(el);
     return () => seen.disconnect();
   });
+  // a new house moves the plot along, and its price with it
+  $effect(() => { void plan; if (scene) wholeWords(scene); });
 
   const tileOf = (t: StreetTown, i: number, from: number, wide: number, more: Partial<Tile> = {}): Tile => ({
     wide, from: plan.rows[i].left + from, outside: t.outside, street: STREET!, size, treeLeft: false, treeRight: false, ...more,
@@ -116,7 +120,7 @@
     screenChanged();
     void focusOn(`[data-house="${towns.find((t) => t.id === town)?.houses.at(-1)?.key}"]`);
   }
-  function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); screenChanged(); }
+  function play() { Audio.sfx('click'); go('menu'); screenChanged(); }
 
   function onEscape(e: KeyboardEvent) {
     if (e.key !== 'Escape' || !picked) return;
@@ -132,6 +136,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     id="street" bind:this={scene} onpointerdown={(e) => { taken(); panByMouse(e); }} onwheel={taken}
+    onscroll={(e) => wholeWords(e.currentTarget)}
     style="--px:{px};--road:{size.road};--high:{size.high};background:linear-gradient({STREET!.sky[0]}, {STREET!.sky[1]} {size.ground * px}px)"
   >
     {#if viewW}<!-- drawn once, when its size is known -->
@@ -150,7 +155,7 @@
             <div class="tileBox" style="width:{LOT * px}px">
               <canvas class="tile" aria-hidden="true" use:tile={tileOf(t, i, row.verge + LOT * t.houses.length, LOT, { plot: true, treeLeft: true })}></canvas>
               <button class="lot plot" data-plot={t.id} aria-label="A new house in {t.name}, {t.price} emeralds" style="top:{Math.max(0, size.ground - 50) * px}px;bottom:{(size.high - size.ground - 12) * px}px" onclick={() => pick(t)}>
-                <span class="plotPrice" style="left:{BOARD * px}px;color:{STREET!.ink}"><span class="em"></span> {t.price}</span>
+                <span class="plotPrice" style="left:{PLUS * px}px;color:{STREET!.ink}"><span class="em"></span> {t.price}</span>
               </button>
             </div>
           {/if}

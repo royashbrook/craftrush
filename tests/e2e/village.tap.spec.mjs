@@ -78,6 +78,26 @@ for (const size of [[320, 568], [390, 844], [844, 390], [820, 1180], [1180, 820]
   });
 }
 
+for (const size of [[390, 844], [844, 390], [1180, 820]]) {
+  test(`a double tap on a tab stays on that tab, however wide the bar was, at ${size.join('x')}`, async ({ page }) => {
+    await openGame(page, size);
+    const tab = (name) => `.navTab[data-tab="${name}"]`;
+    // the street and the house are as wide as the screen, and the shop and the settings are not
+    for (const from of ['village', 'house']) for (const [to, shows] of [['shop', 'shop'], ['settings', 'more']]) {
+      await once(page, tab('house'));
+      if (from === 'village') await once(page, '#btnOutside');
+      await twice(page, tab(to));
+      expect(await screen(page), `${from} to ${to}`).toEqual([shows, false]);
+    }
+    // and Back to the house from its shop, where the bar gets wide again
+    await once(page, tab('house'));
+    await once(page, '#btnFriends');
+    await once(page, '[data-shop="skin"]');
+    await twice(page, tab('play'));
+    expect(await screen(page)).toEqual(['house', false]);
+  });
+}
+
 test('one real tap goes in, comes out, buys, and gets a wave', async ({ page }) => {
   await openGame(page, [390, 844]);
   await page.locator('#btnVillage').tap();

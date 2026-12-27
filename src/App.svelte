@@ -69,14 +69,16 @@
   function tap(t: (typeof TABS)[number]) {
     Audio.unlock();
     Audio.sfx('click');
-    if (t.tab === 'play' && backable) {
-      back();
-      if (nav.screen === 'village') screenChanged();   // the button is Play now, and a double tap meant Back
-      return;
+    const wide = def.wide;
+    if (t.tab === 'play' && backable) back();
+    else {
+      // the run was settled and saved before its card was shown, so the house can take its place
+      if (t.tab === 'house') nav.result = null;
+      go(t.screen, { push: false });
     }
-    // the run was settled and saved before its card was shown, so the house can take its place
-    if (t.tab === 'house') nav.result = null;
-    go(t.screen, { push: false });
+    // Another tab can be under the finger now that the bar is wider or narrower. On the street
+    // the button was Back and is Play. Anywhere else the same tab again is what they meant.
+    if (def.wide !== wide || nav.screen === 'village') screenChanged();
   }
 </script>
 

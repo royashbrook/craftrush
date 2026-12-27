@@ -126,6 +126,9 @@ function house(g: G, t: Tile, cx: number) {
   for (const [from, to] of [[2, door - 7], [door + 8, t.wide - 2]]) if (to > from) box(g, fence, from, base + 5, to - from, 1);
 }
 
+/** Where the plus on a plot's board starts. The price starts there too: it is the side of the board that a phone shows. */
+export const PLUS = BOARD - 16;
+
 function plot(g: G, t: Tile, cx: number) {
   const s = t.street, base = t.size.ground;
   box(g, s.road, cx - 25, base - 3, 50, 9);
@@ -136,7 +139,7 @@ function plot(g: G, t: Tile, cx: number) {
   const spr = getSprite('ui_house');
   // the plus first: it is what a phone still shows beside the house next door
   const plus = t.outside.tree.palette?.G ?? s.post;
-  box(g, plus, BOARD - 16, base - 35, 9, 3); box(g, plus, BOARD - 13, base - 38, 3, 9);
+  box(g, plus, PLUS, base - 35, 9, 3); box(g, plus, PLUS + 3, base - 38, 3, 9);
   blit(g, spr, 0, BOARD + 6, base - 34, 13);
 }
 
