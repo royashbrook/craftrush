@@ -102,6 +102,8 @@ an offline fullscreen app.
 - **Village**: one street with every house you own, town by town, and your villagers
   walking about. Pan it with a finger, tap a house to go in, tap a villager for a wave.
   Another house costs run emeralds. Nobody on the street earns or asks for anything.
+- **Mine**: tap Mine on the street. Pick one rock per layer, sell the bag for coins,
+  then upgrade your pick or take home a decoration. Look in House → Things to place it.
 - **House**: a wide room of your own. Buy furniture with run emeralds, drag it
   about, dress up friends in things you own. It only spends, never earns, and
   nothing in it is ever lost.

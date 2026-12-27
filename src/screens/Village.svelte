@@ -165,7 +165,7 @@
               use:stroll={{ x: at.x, lo: at.lo, hi: at.hi, px }} onclick={() => Audio.sfx('pop')}
             ><span class="folkBody"><canvas use:drawFolk={f}></canvas></span></button>
           {/each}
-          <div class="townSignRow"><div class="townSign" class:far={towns.length > 1} style="max-width:{(viewW) - (towns.length > 1 ? 120 : 16)}px">
+          <div class="townSignRow"><div class="townSign" class:far={towns.length > 1} style="max-width:{viewW - (towns.length > 1 ? 204 : 100)}px">
             <span class="townName">{t.name}</span>
             {#if t.people}<span class="townPeople" aria-label="{t.people} villagers"><Sprite name="ui_person" />{crowd(t.people)}</span>{/if}
           </div></div>
@@ -179,6 +179,10 @@
     <button class="houseBtn townStep" id="btnTownPrev" aria-label="Previous town" onclick={() => step(-1)}><Sprite name="ui_back" /></button>
     <button class="houseBtn townStep next" id="btnTownNext" aria-label="Next town" onclick={() => step(1)}><Sprite name="ui_back" /></button>
   {/if}
+
+  <button id="btnMine" class="houseBtn" class:far={towns.length > 1} onclick={() => { go('mine', { push: true }); screenChanged(); }}>
+    <Sprite name="ui_pickaxe" /> Mine
+  </button>
 
   {#if plot}
     <div id="plotBar" role="group" tabindex="-1" aria-label="A new house in {plot.name}">

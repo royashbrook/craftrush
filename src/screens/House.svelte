@@ -373,7 +373,7 @@
             {#each cards as id (id)}
               {@const t = thingById(id)}
               {@const have = inBox(save, id)}
-              {#if t || have}
+              {#if have || (t && THINGS.includes(t))}
                 <button class="houseCard" class:have={have > 0} class:sel={picked === id} class:poor={!have && save.emeralds < (t?.cost ?? 0)} aria-pressed={picked === id} data-card={id} onclick={() => tapThing(id)}>
                   <Sprite name={t?.sprite ?? 'room_mystery'} scale={4} class="cardArt" /><span class="cardName">{t?.name ?? 'Mystery'}</span>
                   <span class="cardTag">{#if have}HAVE {have}{:else}<span class="em"></span> {t?.cost}{/if}</span>

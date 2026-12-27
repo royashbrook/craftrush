@@ -33,7 +33,11 @@ because a house alone was not the village they missed. VILLAGE on the menu opens
 street with every house in the save, town by town, and the old villagers walking about.
 House in the bar goes straight home. Another house costs run emeralds. Villagers earn
 nothing and ask for nothing; `home.lastCollect` and their counts are never written. The
-world map, the mine, hiring and idle income stay out.
+world map, hiring and idle income stay out.
+
+**The mine** (#158) opens from the street. Only a dig, sale or purchase changes the
+save. The old depth, pick and ore count. The map, energy and timestamp fields stay
+untouched. Coins in `mine.mineCoins` never pay for anything on the emerald shelf.
 
 ## The standalone deploy and old-address handoff
 

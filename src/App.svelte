@@ -22,6 +22,7 @@
   import Menu from './screens/Menu.svelte';
   import Shop from './screens/Shop.svelte';
   import Village from './screens/Village.svelte';
+  import Mine from './screens/Mine.svelte';
   import House from './screens/House.svelte';
   import More from './screens/More.svelte';
   import About from './screens/About.svelte';
@@ -90,6 +91,7 @@
   {#if nav.screen === 'menu'}<Menu {game} />
   {:else if nav.screen === 'shop'}<Shop {game} />
   {:else if nav.screen === 'village'}<Village />
+  {:else if nav.screen === 'mine'}<Mine />
   {:else if nav.screen === 'house'}<House />
   {:else if nav.screen === 'more'}<More {game} />
   {:else if nav.screen === 'about'}<About />

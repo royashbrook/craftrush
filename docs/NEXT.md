@@ -101,7 +101,16 @@ hold.
   from the menu.
 
 Whether a villager ever has a job is open, and the rule above about what a day of it may be
-worth stands. The mine and the world map stay out.
+worth stands. The world map stays out.
+
+### A small mine (#158)
+
+Players missed digging to earn a better pick. The street opens straight into one
+shaft. No energy or waiting. One tap takes one seam, with a triple vein every ten.
+The old names for picks and ore stay in the save, not all on screen. The five
+upgrades cost 30, 140, 340, 620 and 1000 mine coins. Always taking the cheapest
+rock and selling when ready gets them at depths 13, 39, 78, 139 and 207.
+Mine coins also buy two decorations for the house. They never buy emeralds.
 
 ## Product direction
 
