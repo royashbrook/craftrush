@@ -81,41 +81,36 @@ test('the village is one tap from the menu, the house is still one tap, and ever
   expect(problems).toEqual([]);
 });
 
-for (const [width, height] of SIZES) {
-  test(`at ${width}x${height} home is in sight, everything is a full target, and nothing covers anything`, async ({ page }) => {
+for (const [width, height] of SIZES) for (const [who, save, home] of [['new', NEW, 'plains/0'], ['old', FULL, 'end/0']]) {
+  test(`${who} at ${width}x${height}: home is in sight, everything is a full target, and nothing covers anything`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const [who, save, home] of [['new', NEW, 'plains/0'], ['old', FULL, 'end/0']]) {
-      await page.goto('about:blank');
-      await openGame(page);
-      await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, JSON.stringify(save)]);
-      await page.reload();
-      await page.locator('#btnVillage').click();
-      const where = `${who} ${width}x${height}`;
-      await expect.poll(() => page.locator('#village').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
-      await settled(page);
-      await expect.poll(() => inSight(page, `[data-house="${home}"]`), { message: `${where} home is in sight` }).toBeGreaterThan(125);
-      const seen = await page.evaluate(() => {
-        const box = (el) => el.getBoundingClientRect(), nav = box(document.querySelector('#navbar'));
-        const scene = document.querySelector('#street');
-        return {
-          small: [...document.querySelectorAll('#village button')].map((b) => [b.dataset.house ?? b.dataset.plot ?? b.dataset.folk ?? b.id, box(b)])
-            .filter(([, r]) => r.width < 44 || r.height < 44).map(([id]) => id),
-          low: [...document.querySelectorAll('#village button')].filter((b) => box(b).bottom > nav.top + 1).length,
-          pans: scene.scrollWidth - scene.clientWidth, down: scene.scrollHeight - scene.clientHeight,
-        };
-      });
-      expect(seen.small, where).toEqual([]);
-      expect(seen.low, `${where} nothing is under the bottom bar`).toBe(0);
-      if (who === 'old') expect(seen.pans, where).toBeGreaterThan(width);
-      // the roofs and the plot stand clear of the sign and the arrows, or are tall enough to tap below them
-      const free = await page.evaluate(() => [...document.querySelectorAll('.lot')].map((lot) => {
-        lot.scrollIntoView({ inline: 'center', block: 'nearest' });
-        const r = lot.getBoundingClientRect();
-        return [0.3, 0.5, 0.65].map((y) => [y, document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)]).filter(([, el]) => el?.closest('.lot') !== lot)
-          .map(([y, el]) => `${lot.dataset.house ?? lot.dataset.plot} at ${y}: ${el?.className || el?.id}`);
-      }));
-      expect(free.flat(), where).toEqual([]);
-    }
+    await openGame(page, JSON.stringify(save));
+    await page.locator('#btnVillage').click();
+    const where = `${who} ${width}x${height}`;
+    await expect.poll(() => page.locator('#village').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
+    await settled(page);
+    await expect.poll(() => inSight(page, `[data-house="${home}"]`), { message: `${where} home is in sight` }).toBeGreaterThan(125);
+    const seen = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect(), nav = box(document.querySelector('#navbar'));
+      const scene = document.querySelector('#street');
+      return {
+        small: [...document.querySelectorAll('#village button')].map((b) => [b.dataset.house ?? b.dataset.plot ?? b.dataset.folk ?? b.id, box(b)])
+          .filter(([, r]) => r.width < 44 || r.height < 44).map(([id]) => id),
+        low: [...document.querySelectorAll('#village button')].filter((b) => box(b).bottom > nav.top + 1).length,
+        pans: scene.scrollWidth - scene.clientWidth, down: scene.scrollHeight - scene.clientHeight,
+      };
+    });
+    expect(seen.small, where).toEqual([]);
+    expect(seen.low, `${where} nothing is under the bottom bar`).toBe(0);
+    if (who === 'old') expect(seen.pans, where).toBeGreaterThan(width);
+    // the roofs and the plot stand clear of the sign and the arrows, or are tall enough to tap below them
+    const free = await page.evaluate(() => [...document.querySelectorAll('.lot')].map((lot) => {
+      lot.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const r = lot.getBoundingClientRect();
+      return [0.3, 0.5, 0.65].map((y) => [y, document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)]).filter(([, el]) => el?.closest('.lot') !== lot)
+        .map(([y, el]) => `${lot.dataset.house ?? lot.dataset.plot} at ${y}: ${el?.className || el?.id}`);
+    }));
+    expect(free.flat(), where).toEqual([]);
   });
 }
 
@@ -453,26 +448,70 @@ const cutWords = (page, selector, by) => page.evaluate(async ([selector, by]) =>
   return { out, shown: shown > 0 };
 }, [selector, by]);
 
+// one page and one load for each save: WebKit can fail a reload that comes right after a load
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
-  test(`a price or a town's name is whole or not there, wherever the street is panned to, at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    for (const [houses, price] of [[1, '500'], [2, '900'], [3, '1600']]) {
-      await page.goto('about:blank');
-      await openGame(page);
-      await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, row(houses)]);
-      await page.reload();
-      await page.locator('#btnVillage').press('Enter');
-      await settled(page);
+  for (const [houses, price] of [[1, '500'], [2, '900'], [3, '1600']]) {
+    test(`a price of ${price} is whole or not there, wherever the street is panned to, at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openStreet(page, row(houses));
       await expect(page.locator('.plotPrice')).toHaveText(price);
-      expect(await cutWords(page, '.plotPrice', 23), price).toEqual({ out: [], shown: true });
-    }
-    await page.evaluate(([key, raw]) => { localStorage.setItem(key, raw); }, [KEY, JSON.stringify(FULL)]);
-    await page.reload();
-    await page.locator('#btnVillage').press('Enter');
-    await settled(page);
-    expect(await cutWords(page, '.townSign', 61), 'signs').toEqual({ out: [], shown: true });
+      expect(await cutWords(page, '.plotPrice', 23)).toEqual({ out: [], shown: true });
+    });
+  }
+  test(`a town's name is whole or not there, wherever the street is panned to, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openStreet(page, JSON.stringify(FULL));
+    expect(await cutWords(page, '.townSign', 61)).toEqual({ out: [], shown: true });
   });
 }
+
+test('a price that a purchase pushes half off the screen is gone at once', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStreet(page, JSON.stringify({ ...NEW, emeralds: 3000 }));
+  const price = page.locator('.plotPrice');
+  // the plot moves along by a house and nothing scrolls, so stand where its next place is half in sight
+  await page.locator('#street').evaluate((s) => {
+    const r = document.querySelector('.plotPrice').getBoundingClientRect(), lot = document.querySelector('.tileBox').getBoundingClientRect().width;
+    s.scrollLeft += r.left + r.width / 2 + lot - innerWidth;
+  });
+  await expect(price).toBeVisible();
+  await page.locator('[data-plot="plains"]').press('Enter');
+  await page.locator('#btnPlotBuy').press('Enter');
+  await expect(price).toHaveText('900');
+  const at = await price.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left < innerWidth - 9, r.right > innerWidth + 9]; });
+  expect(at, 'half in sight').toEqual([true, true]);
+  await expect(price).toBeHidden();
+});
+
+test('when the screen turns, the words are right in the first frame that is painted', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openStreet(page, JSON.stringify(FULL));
+  // an observer that comes after the street's own sees each new size just before it is painted
+  await page.evaluate(() => {
+    window.sizes = 0; window.wrong = [];
+    new ResizeObserver(() => {
+      sizes++;
+      const over = [...document.querySelectorAll('.townStep, #btnMine')].map((el) => el.getBoundingClientRect());
+      for (const el of document.querySelectorAll('.townSign')) {
+        const r = el.getBoundingClientRect(), shows = getComputedStyle(el).visibility === 'visible';
+        const room = Math.min(r.left, innerWidth - r.right, ...over.map((o) => Math.max(r.left - o.right, o.left - r.right)));
+        if (room > -r.width && Math.abs(room) >= 3 && shows !== room >= 0) wrong.push(`${el.textContent.trim()} at ${innerWidth}: ${Math.round(room)} to spare, ${shows ? 'shown' : 'hidden'}`);
+      }
+    }).observe(document.querySelector('#street'));
+  });
+  await page.locator('#street').dispatchEvent('wheel');   // they have panned, so a turn keeps the middle
+  for (const [town, past] of [['desert', -27], ['savanna', -60], ['nether', -27]]) {
+    await page.locator(`[data-town="${town}"]`).evaluate((el, x) => { document.querySelector('#street').scrollLeft += el.getBoundingClientRect().left - innerWidth / 2 - x; }, past);
+    await settled(page);
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      const before = await page.evaluate(() => sizes);
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => sizes)).toBeGreaterThan(before);
+      await settled(page);
+    }
+  }
+  expect(await page.evaluate(() => wrong)).toEqual([]);
+});
 
 for (const [width, height] of SIZES) {
   test(`the price stands on the board, not beside it, at ${width}x${height}`, async ({ page }) => {

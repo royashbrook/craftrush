@@ -46,8 +46,13 @@ the mine and the settings all open over it. While one is paused, the pause scree
 where the menu does. `go('menu')` in `src/lib/store.svelte.ts` is the one place that says so,
 so Play in the bar, the green Play buttons and the back gesture all end on RESUME, and no
 screen has to know about it. The back gesture stays on the pause screen instead of closing the
-game with the run in it. A new run takes GIVE UP first, the only button that ends a paused
-one. `tests/e2e/pause-return.spec.mjs` walks every way out and back.
+game with the run in it. A new run takes GIVE UP first. Apart from that, only what replaces
+the whole save ends a paused run, by loading the game again: a reset, a loaded code or a restored
+backup. `tests/e2e/pause-return.spec.mjs` walks every way out and back.
+
+The back gesture is heard through one spare history entry. Back on the idle menu uses it up, so
+that the next one can close the game. It is added again as soon as a run starts or another screen
+opens, and there is never more than one.
 
 ## the house
 

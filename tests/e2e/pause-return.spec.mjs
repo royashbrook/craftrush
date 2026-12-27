@@ -106,6 +106,7 @@ for (const size of [[320, 568], [390, 844], [844, 390], [1180, 820]]) {
     await once(page, HOUSE);
     await twice(page, PLAY);
     expect(await screen(page), 'a double tap on Play stops at the pause screen').toEqual(['pause', true]);
+    await expect(page.locator('.navTab.sel'), 'and Play is the tab that is marked').toHaveAttribute('data-tab', 'play');
     expect(await page.evaluate(() => CR.game.paused)).toBe(true);
     await expect(page.locator('#modeLaunchers'), 'no new run can be started over a paused one').toHaveCount(0);
     await page.locator('#btnQuit').scrollIntoViewIfNeeded();
@@ -118,3 +119,68 @@ for (const size of [[320, 568], [390, 844], [844, 390], [1180, 820]]) {
     expect(await page.evaluate(() => CR.game.runId)).not.toBe(old);
   });
 }
+
+// Back on the menu uses up the one history entry that the game keeps to be told of the gesture. It has to
+// be there again before there is anything to lose, or the next back closes the game with the run in it.
+const inGame = (page) => page.url() !== 'about:blank';
+/** Says of every history entry the game adds whether it was added while a tap was being dealt with. */
+function watchEntries() {
+  let tap = false; window.entries = [];
+  addEventListener('click', () => { tap = true; }, true);
+  addEventListener('click', () => { tap = false; });
+  const { pushState } = History.prototype;
+  History.prototype.pushState = function (...a) { window.entries.push(tap); return pushState.apply(this, a); };
+}
+for (const [mode, start] of [['Bow Blitz', '#btnPlayShooter'], ['Gate Dash', '#btnPlayGates']]) {
+  for (const [way, tab] of [['at once', null], ['through House', HOUSE], ['through Shop', SHOP]]) {
+    test(`a run of ${mode} started after a back on the menu is still there after the next back, ${way}`, async ({ page }) => {
+      await page.addInitScript(watchEntries);
+      await openGame(page, [390, 844]);
+      await page.goBack();
+      await expect(page.locator('#menu'), 'the first back on the menu does nothing to see').toBeVisible();
+      await once(page, start);
+      await expect(page.locator('#hud')).toBeVisible();
+      const id = await page.evaluate(() => CR.game.runId);
+      if (tab) { await once(page, '#btnPause'); await once(page, tab); }
+      await page.goBack();
+      expect(inGame(page), 'the game is still open').toBe(true);
+      await expect(page.locator('#btnResume')).toBeVisible();
+      expect(await page.evaluate(() => [CR.game.runId, CR.game.paused])).toEqual([id, true]);
+      expect((await page.evaluate(() => window.entries))[1], 'added in the tap that started the run, as browsers want').toBe(true);
+    });
+  }
+}
+
+test('any other screen opened after a back on the menu goes back to the menu, not out of the game', async ({ page }) => {
+  await openGame(page, [390, 844]);
+  for (const tap of [SHOP, HOUSE, MORE, '#btnVillage']) {
+    await page.goBack();
+    expect(inGame(page), `before ${tap}`).toBe(true);
+    await once(page, tap);
+    await page.goBack();
+    expect(inGame(page), tap).toBe(true);
+    await expect(page.locator('#menu')).toBeVisible();
+  }
+});
+
+test('back on an idle menu closes the game', async ({ page }) => {
+  await openGame(page, [390, 844]);
+  await page.goBack();
+  await page.goBack();
+  expect(inGame(page)).toBe(false);
+});
+
+test('and still does after ten runs, each begun after a back on the menu', async ({ page }) => {
+  await openGame(page, [390, 844]);
+  for (let round = 1; round <= 10; round++) {
+    await page.goBack();
+    expect(inGame(page), `round ${round}`).toBe(true);
+    await once(page, '#btnPlayShooter');
+    await once(page, '#btnPause');
+    await once(page, '#btnQuit');
+    await expect(page.locator('#menu')).toBeVisible();
+  }
+  await page.goBack();
+  if (inGame(page)) await page.goBack();
+  expect(inGame(page), 'two backs at the most').toBe(false);
+});
