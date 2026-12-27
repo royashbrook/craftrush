@@ -635,7 +635,7 @@
   .tile { flex: 0 0 auto; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; image-rendering: pixelated; }
   .lot { position: absolute; left: 0; right: 0; border: 0; padding: 0; background: none; cursor: pointer; }
   .lot:active { background: var(--tap-glow); }
-  .plotPrice { position: absolute; top: calc(var(--px) * 25px); transform: translateX(-50%); font: 900 max(14px, var(--px) * 5px)/1 var(--font-ui); white-space: nowrap; }
+  .plotPrice { position: absolute; top: calc(var(--px) * 25px); font: 900 max(14px, var(--px) * 5px)/1 var(--font-ui); white-space: nowrap; }
   /* three deep on the road. No style attribute of its own: the stroll keeps their place in --x there */
   .folk { --row: 0; position: absolute; z-index: 2; left: calc(var(--x) * var(--px) * 1px);
     top: calc((var(--road) + 12 + var(--row) * (var(--high) - var(--road) - 16) / 2) * var(--px) * 1px); width: max(44px, var(--px) * 14.4px); height: max(44px, var(--px) * 17.3px);
@@ -655,6 +655,7 @@
   .townName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .townPeople { display: inline-flex; align-items: center; gap: 3px; color: var(--gold); }
   .townPeople .icon { width: 20px; height: 20px; }
+  .plotPrice.cut, .townSign.cut { visibility: hidden; }
   .townStep { position: absolute; top: 6px; left: 6px; z-index: 7; }
   .townStep.next { left: auto; right: 6px; }
   #btnMine { position: absolute; right: 6px; top: 6px; z-index: 7; background: var(--sign); }

@@ -40,6 +40,40 @@ test('no shell rule carries a literal colour, radius, shadow or font', async ({ 
   expect(literals).toEqual([]);
 });
 
+test('the mine takes its colours from the theme, and both themes have all of them', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#btnVillage').press('Enter');
+  await page.locator('#btnMine').press('Enter');
+  await expect(page.locator('.rock')).toHaveCount(3);
+  const seen = await page.evaluate(() => {
+    const flat = (rules) => [...rules].flatMap((r) => [r, ...(r.cssRules ? flat(r.cssRules) : [])]).filter((r) => r.style);
+    const rules = [...document.styleSheets].flatMap((s) => { try { return flat(s.cssRules); } catch { return []; } });
+    const themes = ['craft', 'neon'].map((name) => rules.filter((r) => /^:root$|^\[data-theme=/.test(r.selectorText) && (name === 'craft') === (r.selectorText === ':root')));
+    const has = (blocks, token) => blocks.some((r) => r.style.getPropertyValue(token).trim());
+    // the mine's own tokens: whatever its rules and its drawings ask for that belongs to the pit, the rock or the ore
+    const text = rules.map((r) => r.cssText).join(' ') + document.querySelector('#mine').outerHTML;
+    const tokens = [...new Set([...text.matchAll(/var\((--(?:pit|rock|ore)[\w-]*)/g)].map((m) => m[1]))];
+    // and what is painted follows them, in either theme
+    const root = document.documentElement, wrong = [];
+    const parts = [['#mine', 'backgroundColor', '--pit'], ['#mine .beam', 'backgroundColor', '--pit-beam'], ['#mine .rock', 'backgroundColor', '--rock'],
+      ['#mine .rock', 'borderTopColor', '--rock-line'], ['#mine .rock path', 'fill', '--rock-dark'], ['#mine .wallet', 'color', '--gold'],
+      ['#mine .rock span', 'color', '--ink'], ['#mine .readout', 'backgroundColor', '--surface-raised'], ['#mine .tools', 'backgroundColor', '--surface-raised']];
+    for (const theme of ['craft', 'neon']) {
+      if (theme === 'neon') root.dataset.theme = 'neon';
+      for (const [selector, property, token] of parts) {
+        root.style.setProperty(token, 'rgb(1, 2, 3)');
+        const paint = getComputedStyle(document.querySelector(selector))[property];
+        if (paint !== 'rgb(1, 2, 3)') wrong.push(`${theme} ${selector} ${property}: ${paint}`);
+        root.style.removeProperty(token);
+      }
+    }
+    return { tokens: tokens.length, missing: tokens.flatMap((t) => themes.map((blocks, i) => has(blocks, t) ? '' : `${t} in ${['craft', 'neon'][i]}`)).filter(Boolean), wrong };
+  });
+  expect(seen.missing).toEqual([]);
+  expect(seen.wrong).toEqual([]);
+  expect(seen.tokens, 'and there was something to look at').toBeGreaterThan(10);
+});
+
 test('the maker mark heart is the signature token and the mark is set in the mono face', async ({ page }) => {
   await page.goto('/');
   await page.locator('#navMore').click();

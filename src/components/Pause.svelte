@@ -9,6 +9,7 @@
   import type { Game } from '../../js/game.ts';
   import { Audio } from '../../js/audio.ts';
   import { CAMERAS } from '../../js/config.ts';
+  import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
 
   let { game }: { game: Game } = $props();
@@ -62,6 +63,7 @@
     nav.playing = false;
     nav.paused = false;
     go('menu');
+    screenChanged();   // on some screens the menu puts a new run under the finger
   }
 </script>
 

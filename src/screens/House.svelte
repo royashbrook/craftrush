@@ -265,7 +265,7 @@
     if (was !== undefined && Math.abs((at() ?? was) - was) > 24) screenChanged();
   }
 
-  function play() { Audio.sfx('click'); go(nav.playing ? 'pause' : 'menu'); screenChanged(); }
+  function play() { Audio.sfx('click'); go('menu'); screenChanged(); }
 
   /** Out of the front door. Back to where they were on the street, if that is where they came from. */
   function outside() {

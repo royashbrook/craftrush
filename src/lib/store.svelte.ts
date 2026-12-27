@@ -6,6 +6,7 @@
 // `refresh` hook that every screen entry had to remember to call, and forgetting
 // it was the recurring bug (stale prices after a back, blank tabs). There is
 // nothing left to forget.
+import { untrack } from 'svelte';
 import { loadSave, persistSave } from '../../js/config.ts';
 import type { Save, HudState, RunResult } from '../../types/craftrush.js';
 import type { ACHIEVEMENTS } from '../../js/achievements.ts';
@@ -30,6 +31,8 @@ interface ScreenDefinition {
   tab?: 'play' | 'shop' | 'house' | 'settings';
   title: string;
   parent?: Screen;
+  /** takes the whole window, bar and all, where the others keep the run's column */
+  wide?: boolean;
 }
 
 export const save = $state<Save>(loadSave());
@@ -65,11 +68,11 @@ export const SCREENS: Record<Screen, ScreenDefinition> = {
   // Pause is a screen, not a flag. That is what lets you step from a paused run
   // into the shop and have BACK bring you back to the pause menu rather than
   // dumping you out of the run.
-  pause:     { title: 'Paused' },
+  pause:     { tab: 'play',  title: 'Paused' },
   shop:      { tab: 'shop',  title: 'Skins & Shop' },
-  village:   { tab: 'house', title: 'My Village' },
-  mine:      { tab: 'house', title: 'Mine', parent: 'village' },
-  house:     { tab: 'house', title: 'My House' },
+  village:   { tab: 'house', title: 'My Village', wide: true },
+  mine:      { tab: 'house', title: 'Mine', parent: 'village', wide: true },
+  house:     { tab: 'house', title: 'My House', wide: true },
   more:      { tab: 'settings', title: 'Settings' },
   about:     { tab: 'settings', title: 'About', parent: 'more' },
   goals:     { tab: 'settings', title: 'Goals', parent: 'more' },
@@ -84,8 +87,12 @@ export const SCREENS: Record<Screen, ScreenDefinition> = {
  * A screen with a parent always pushes. Passing `push: true` explicitly forces
  * it even when the target has no parent, which is how stepping from a paused
  * run into the shop still comes back to the pause menu.
+ *
+ * A paused run has the pause screen where the menu would be. The menu cannot
+ * resume a run, and a new one started there would end the paused one unasked.
  */
 export function go(screen: Screen, { push }: { push?: boolean } = {}) {
+  if (screen === 'menu' && nav.playing && nav.paused) screen = 'pause';
   if (screen === nav.screen) return;
   const def = SCREENS[screen] || {};
   if (push === true || (push !== false && def.parent)) nav.stack = [...nav.stack, nav.screen];
@@ -144,6 +151,10 @@ export function togglePause(force?: boolean) {
  * spare entry armed: a back gesture pops it, we handle it and re-arm. When there
  * is nothing left to go back to we do NOT re-arm, so the next back really does
  * leave the app, which is what someone at the menu expects.
+ *
+ * That uses the spare entry up, so it is armed again as soon as there is something to
+ * come back to: a run, or any screen but the menu. Otherwise the next back would close
+ * the game with the run in it. There is never more than the one.
  */
 export function initHistory(pushState: (url: string, state: { cr: boolean }) => void, pauseRun = () => togglePause(true)) {
   if (typeof window === 'undefined') return () => {};
@@ -153,15 +164,26 @@ export function initHistory(pushState: (url: string, state: { cr: boolean }) => 
   // Keep a migration fragment if the pre-boot inbox write failed. That fragment
   // is the only remaining copy on this origin, and an ordinary shallow-history
   // arm must not consume it before a reload can retry.
-  const arm = () => pushState(window.location.hash || '', { cr: true });
+  let armed = false;
+  const arm = () => {
+    if (armed) return;
+    armed = true;
+    pushState(window.location.hash || '', { cr: true });
+  };
   arm();
+  // Browsers may skip an entry that no tap led to. An effect runs before the tap that
+  // caused it is over, so this one is added in time.
+  const stopArming = $effect.root(() => {
+    $effect(() => { if (nav.playing || nav.screen !== 'menu') untrack(arm); });
+  });
   const onPopState = () => {
+    armed = false;
     // mid-run, back means "wait, stop" rather than "go somewhere"
     if (nav.playing && !nav.paused) { pauseRun(); arm(); return; }
     if (back()) { arm(); return; }
-    if (nav.screen !== 'menu') { go('menu', { push: false }); arm(); return; }
+    if (nav.screen !== 'menu') { go('menu', { push: false }); arm(); return; }   // or stay on the pause screen
     // at the menu with nothing behind it: let the gesture close the app
   };
   window.addEventListener('popstate', onPopState);
-  return () => window.removeEventListener('popstate', onPopState);
+  return () => { stopArming(); window.removeEventListener('popstate', onPopState); };
 }

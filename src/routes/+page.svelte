@@ -21,7 +21,7 @@
   import { Game } from '../../js/game.ts';
   import { Audio } from '../../js/audio.ts';
   import { simulationClock } from '../../js/clock.ts';
-  import { save, nav, toast, commit, togglePause, initHistory } from '../lib/store.svelte.ts';
+  import { SCREENS, save, nav, toast, commit, togglePause, initHistory } from '../lib/store.svelte.ts';
   import App from '../App.svelte';
 
   const RES_W = 430; // internal logical width; height derived from viewport aspect
@@ -37,7 +37,7 @@
   let refit = () => {};
   // The village and the house cover the whole stage, so nothing of the run is seen
   // or drawn behind them. A run that is going always wins.
-  const inHouse = $derived((nav.screen === 'house' || nav.screen === 'village' || nav.screen === 'mine') && (!nav.playing || nav.paused));
+  const inHouse = $derived(!!SCREENS[nav.screen].wide && (!nav.playing || nav.paused));
   $effect(() => { void inHouse; refit(); });
 
   function pauseGame(force?: boolean) {
