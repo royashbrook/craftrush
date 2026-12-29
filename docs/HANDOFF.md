@@ -40,8 +40,9 @@ save. The old depth, pick and ore count. The map, energy and timestamp fields st
 untouched. Since #162 the mine uses the same emeralds as the shop. Opening it
 does not exchange anything. On sale only, count each old `mine.mineCoins` coin as
 one ore point and use the original prices for known `mine.inv` entries. Pay one
-emerald per 30 points and carry the remainder in `mine.orePoints`. Remove only
-the redeemed balances. Nothing changes about how a run settles.
+emerald per point in the bag (#166), including any `mine.orePoints` left
+from the old rate. Clear only the redeemed balances. Nothing changes about
+how a run settles.
 
 ## The standalone deploy and old-address handoff
 

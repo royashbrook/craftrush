@@ -16,25 +16,25 @@ test('old ore and coins sell once and travel with the rest of the village', () =
   assert.equal(bag(s.mine), 419);
   assert.equal(JSON.stringify(s), before);
   assert.ok(sell(s));
-  assert.equal(s.emeralds, old.emeralds + 13);
+  assert.equal(s.emeralds, old.emeralds + 419);
   assert.equal(sell(s), false);
   assert.equal(spend(s, 'diamond'), false);
   assert.ok(spend(s, 'gold'));
   assert.equal(spend(s, 'gold'), false);
-  assert.equal(bag(s.mine), 29);
+  assert.equal(bag(s.mine), 0);
   assert.ok(persistSave(s));
   const moved = importSave(exportSave(loadSave()));
   const { mineCoins, ...rest } = old.mine;
-  assert.deepEqual(moved.mine, { ...rest, inv: { unknown: 8 }, pickaxe: 'gold', orePoints: 29 });
-  assert.deepEqual({ ...moved, mine: old.mine }, { ...JSON.parse(before), emeralds: old.emeralds + 13 - PICKS[3].cost });
+  assert.deepEqual(moved.mine, { ...rest, inv: { unknown: 8 }, pickaxe: 'gold', orePoints: 0 });
+  assert.deepEqual({ ...moved, mine: old.mine }, { ...JSON.parse(before), emeralds: old.emeralds + 419 - PICKS[3].cost });
   assert.equal(sell(moved), false);
   assert.ok(dig(moved.mine, 0));
   assert.ok(sell(moved));
-  assert.equal(moved.emeralds, old.emeralds + 14 - PICKS[3].cost);
+  assert.equal(moved.emeralds, old.emeralds + 420 - PICKS[3].cost);
 });
 
 test('the same emeralds buy picks and decorations without cashing out old coins', () => {
-  const s = { mine: { mineCoins: 30 }, emeralds: 0, decorOwned: {} };
+  const s = { mine: { mineCoins: 1 }, emeralds: 0, decorOwned: {} };
   assert.equal(spend(s, 'stone'), false);
   assert.ok(sell(s));
   assert.equal(s.emeralds, 1);
@@ -46,34 +46,48 @@ test('the same emeralds buy picks and decorations without cashing out old coins'
   assert.equal(spend(s, FINDS[0].id), false);
 });
 
-test('even the richest 240 taps with the best pick stay below 55 emeralds', () => {
+test('sell pays for every ore, including leftovers from the old rate', () => {
+  for (const orePoints of [1, 7, 29, 30, 31]) {
+    const s = { mine: { orePoints }, emeralds: 5 };
+    assert.ok(sell(s));
+    assert.equal(bag(s.mine), 0);
+    assert.equal(sell(s), false);
+    assert.equal(s.emeralds, 5 + orePoints);
+  }
+});
+
+test('the best pick and triple veins pay their full bag value', () => {
   const s = { mine: { pickaxe: 'netherite' }, emeralds: 0 };
+  let total = 0;
   for (let i = 0; i < 240; i++) {
     const row = seam(s.mine).map(o => o.worth);
+    total += Math.max(...row);
     assert.ok(dig(s.mine, row.indexOf(Math.max(...row))));
   }
   assert.ok(sell(s));
-  assert.ok(s.emeralds > 0 && s.emeralds < 55);
+  assert.equal(s.emeralds, total);
 });
 
 test('even the cheapest seam can always pay for the next pick, then the two home finds', () => {
   const s = { mine: {}, emeralds: 0, decorOwned: {} };
-  const m = s.mine, milestones = [];
+  const m = s.mine;
+  let earned = 0, spent = 0;
   for (const reward of [...PICKS.slice(1), ...FINDS]) {
     assert.ok(!spend(s, reward.id));
-    while (s.emeralds + Math.floor(bag(m) / 30) < reward.cost) {
+    while (s.emeralds + bag(m) < reward.cost) {
       const row = seam(m);
       const i = row.findIndex((o) => o.worth === Math.min(...row.map((x) => x.worth)));
       const value = bag(m);
       assert.ok(dig(m, i));
       assert.equal(bag(m), value + row[i].worth);
-      assert.ok(m.depth < 1500);
+      earned += row[i].worth;
+      assert.ok(m.depth <= 100);
     }
     assert.ok(sell(s));
     assert.ok(spend(s, reward.id));
-    milestones.push(m.depth);
+    spent += reward.cost;
+    if (reward.id === 'stone') assert.equal(m.depth, 1);
   }
-  assert.ok(milestones[0] <= 30);
   assert.equal(tier(m), 5);
   const ref = currentHouse(s);
   for (const f of FINDS) {
@@ -85,7 +99,7 @@ test('even the cheapest seam can always pay for the next pick, then the two home
     assert.ok(putThingAway(s, ref, last.at));
     assert.equal(s.decorOwned[f.id], 1);
   }
-  assert.equal(s.emeralds, 0);
+  assert.equal(s.emeralds, earned - spent);
 });
 
 test('invalid moves and unsafe inventory arithmetic never spend the bag', () => {

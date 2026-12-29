@@ -26,7 +26,6 @@ const prices = { coal: 2, copper: 4, iron: 7, lapis: 12, gold: 20, redstone: 26,
 type Mine = Save['mine'];
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0;
 export const depth = (m: Mine) => count(m.depth);
-export const ORE_PER_EMERALD = 30;
 export const tier = (m: Mine) => Math.max(0, PICKS.findIndex((p) => p.id === m.pickaxe));
 
 export function bag(m: Mine) {
@@ -63,9 +62,8 @@ export function dig(m: Mine, at: number) {
 
 export function sell(save: Save) {
   const m = save.mine;
-  const value = bag(m);
-  const payout = Math.floor(value / ORE_PER_EMERALD);
-  if (!payout || !Number.isSafeInteger(value) || count(save.emeralds) !== save.emeralds
+  const payout = bag(m);
+  if (!payout || !Number.isSafeInteger(payout) || count(save.emeralds) !== save.emeralds
     || !Number.isSafeInteger(save.emeralds + payout)) return false;
   if (m.mineCoins !== undefined && m.mineCoins !== count(m.mineCoins)) return false;
   if (m.orePoints !== undefined && count(m.orePoints) !== m.orePoints) return false;
@@ -73,7 +71,7 @@ export function sell(save: Save) {
     for (const id of Object.keys(prices)) if (count(m.inv[id])) delete m.inv[id];
   }
   delete m.mineCoins;
-  m.orePoints = value % ORE_PER_EMERALD;
+  m.orePoints = 0;
   save.emeralds += payout;
   return true;
 }
