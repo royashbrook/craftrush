@@ -4,13 +4,12 @@
   import { screenChanged } from '../lib/taps.ts';
   import Sprite from '../lib/Sprite.svelte';
   import { Audio } from '../../js/audio.ts';
-  import { bag, depth, dig, FINDS, ORE_PER_EMERALD, PICKS, seam, sell, spend, tier } from '../../js/mine.ts';
+  import { bag, depth, dig, FINDS, PICKS, seam, sell, spend, tier } from '../../js/mine.ts';
 
   const m = $derived(save.mine);
   const level = $derived(tier(m));
   const next = $derived(PICKS[level + 1]);
   const worth = $derived(bag(m));
-  const payout = $derived(Math.floor(worth / ORE_PER_EMERALD));
   let lane = $state(1);
   let news = $state('Tap a rock to dig down!');
   function finish(line: string, sound: 'buy' | 'pop') {
@@ -24,7 +23,7 @@
     finish(ore.name + '! +' + ore.worth + ' ore', 'pop');
   }
   function cashOut() {
-    const total = payout;
+    const total = worth;
     if (sell(save)) finish('Sold for ' + total + (total === 1 ? ' emerald!' : ' emeralds!'), 'buy');
     else news = 'Could not sell. Bag kept.';
   }
@@ -65,16 +64,16 @@
     </div>
     <div class="tools">
       <div class="tool"><Sprite name="ui_pickaxe" />{PICKS[level].name} pick
-        <span>{ORE_PER_EMERALD} ore = 1 emerald</span>
+        <span>1 ore = 1 emerald</span>
       </div>
       {#if m.mineCoins}
         <div class="exchange">{m.mineCoins} old coins in bag · 1 coin = 1 ore</div>
       {/if}
-      <button class="houseBtn buy" id="sellOre" disabled={!payout} onclick={cashOut}>
-        {#if payout}
-          Sell for <span class="em" aria-hidden="true"></span>{payout}<span class="mmSr"> emeralds</span>
+      <button class="houseBtn buy" id="sellOre" disabled={!worth} onclick={cashOut}>
+        {#if worth}
+          Sell for <span class="em" aria-hidden="true"></span>{worth}<span class="mmSr">{worth === 1 ? ' emerald' : ' emeralds'}</span>
         {:else}
-          <Sprite name="ui_bag" />{ORE_PER_EMERALD - worth} ore to go
+          <Sprite name="ui_bag" />Bag empty
         {/if}
       </button>
       {#if next}

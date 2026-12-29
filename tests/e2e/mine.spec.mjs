@@ -17,21 +17,22 @@ test('a trip to the mine from the street, and a souvenir after a reload', async 
   expect(JSON.parse(before).mine).toEqual(old.mine);
   await press('#btnMine');
   await expect(page.locator('.exchange')).toContainText('59 old coins');
-  await expect(page.locator('.tool')).toContainText('30 ore = 1 emerald');
+  await expect(page.locator('.tool')).toContainText('1 ore = 1 emerald');
   await expect(page.locator('#mine .wallet')).toContainText('359 ore');
-  await expect(page.locator('#sellOre')).toContainText('11');
+  await expect(page.locator('#sellOre')).toHaveAccessibleName('Sell for 359 emeralds');
   expect(await stored(page)).toBe(before);
   await press('.rock:nth-of-type(2)');
   const dig = JSON.parse(await stored(page));
   expect(dig.mine.depth).toBe(10);
   expect(dig.mine.mineCoins).toBe(59);
-  await expect(page.locator('#sellOre')).toContainText('12');
+  await expect(page.locator('#sellOre')).toHaveAccessibleName('Sell for 362 emeralds');
   await press('#sellOre');
-  await expect(page.locator('#barEmeralds')).toHaveText('83');
+  await expect(page.locator('#barEmeralds')).toHaveText('433');
+  await expect(page.locator('#mine .call')).toContainText('Sold for 362 emeralds!');
   await expect(page.locator('.exchange')).toHaveCount(0);
-  await expect(page.locator('#mine .wallet')).toContainText('2 ore');
+  await expect(page.locator('#mine .wallet')).toHaveText('Bag: 0 ore');
   await press('#upgrade');
-  await expect(page.locator('#barEmeralds')).toHaveText('82');
+  await expect(page.locator('#barEmeralds')).toHaveText('432');
   await press('[data-find=mine_bloom]');
   await page.reload();
   await press('#btnVillage');
@@ -40,17 +41,33 @@ test('a trip to the mine from the street, and a souvenir after a reload', async 
   await expect(page.locator('#sellOre')).toBeDisabled();
   const saved = JSON.parse(await stored(page));
   const { mineCoins, ...kept } = old.mine;
-  expect(saved.mine).toEqual({ ...kept, depth: 10, inv: {}, pickaxe: 'stone', orePoints: 2 });
-  expect(saved.emeralds).toBe(74);
-  await expect(page.locator('#barEmeralds')).toHaveText('74');
+  expect(saved.mine).toEqual({ ...kept, depth: 10, inv: {}, pickaxe: 'stone', orePoints: 0 });
+  expect(saved.emeralds).toBe(424);
+  await expect(page.locator('#barEmeralds')).toHaveText('424');
   await press('[data-tab=play]');
   await expect(page.locator('#street')).toBeVisible();
-  await expect(page.locator('#barEmeralds')).toHaveText('74');
+  await expect(page.locator('#barEmeralds')).toHaveText('424');
   await press('[data-tab=house]');
   await press('#btnThings');
   await press('[data-card=mine_bloom]');
   await expect(page.locator('[data-card=mine_bloom]')).toHaveCount(0);
   expect(JSON.parse(await stored(page)).world.towns.plains.houses[0].decor.at(-1).item).toBe('mine_bloom');
+});
+
+test('a single coal can be sold right away for one emerald', async ({ page }) => {
+  await page.addInitScript(([k, data]) => localStorage.setItem(k, JSON.stringify(data)),
+    [key, { ...old, emeralds: 0, mine: {} }]);
+  await page.goto('/');
+  await page.locator('#btnVillage').click();
+  await page.locator('#btnMine').click();
+  const sell = page.locator('#sellOre');
+  await expect(sell).toBeDisabled();
+  await page.getByRole('button', { name: 'Dig Coal, worth 1 ore' }).first().click();
+  await expect(sell).toHaveAccessibleName('Sell for 1 emerald');
+  await sell.click();
+  await expect(page.locator('#mine .call')).toContainText('Sold for 1 emerald!');
+  await expect(page.locator('#barEmeralds')).toHaveText('1');
+  await expect(sell).toBeDisabled();
 });
 
 test('all mining controls fit and can be tapped upright or sideways', async ({ page }, info) => {
