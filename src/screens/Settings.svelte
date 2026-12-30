@@ -224,6 +224,7 @@
     </div>
 
     <div class="setLabel">Save a copy you can keep:</div>
+    <button type="button" id="game-files" class="mcbtn small rowBtn" onclick={() => location.replace('/transfer.html')}>Save / load files</button>
     <button class="mcbtn small rowBtn" id="btnDownloadSave" onclick={downloadSave}><Sprite name="ui_bag" />SAVE TO A FILE</button>
     <button class="mcbtn small rowBtn" id="btnCopySave" onclick={copyCode}><Sprite name="ui_palette" />COPY CODE</button>
 
