@@ -361,7 +361,7 @@ test('a house filled to the old limit of 60 takes 40 more, bought or from the bo
   const want = clone(save.world);
   assert.deepEqual(want.towns.plains.houses[0].decor.slice(0, 60), old, 'the first 60 are as they were');
   assert.deepEqual(clone(loadSave().world), want, 'reopened');
-  assert.equal(await decodeSave(await encodeSave(store[KEY])), store[KEY], 'moved by link');
+  assert.equal(await decodeSave(await encodeSave(store[KEY])), store[KEY], 'the QR code carries it whole');
   const code = exportSave(loadSave());
   device(null);
   assert.ok(importSave(code));
