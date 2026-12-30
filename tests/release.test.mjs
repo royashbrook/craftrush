@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +12,15 @@ import { assertRescueCurrent, inventoryForModules, mergedInventory, noticeText, 
 import browserConfig from '../playwright.config.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('both addresses of each HTML page preserve the tested bytes', () => {
+  const rules = readFileSync('static/_headers', 'utf8').split(/\n(?=\/)/);
+  const pages = readdirSync('static', { recursive: true }).filter(name => name.endsWith('.html'));
+  for (const path of ['/', '/index.html', ...pages.flatMap(name => ['/' + name, '/' + name.slice(0, -5)])]) {
+    const rule = rules.find(block => block.startsWith(path + '\n'));
+    assert.match(rule ?? '', /^ +Cache-Control: no-store, no-transform$/m, path);
+  }
+});
 
 test('browser output cleanup does not own the native-update evidence directory', () => {
   assert.equal(browserConfig.outputDir, 'test-results/browser');
