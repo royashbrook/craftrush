@@ -327,6 +327,57 @@ test('a full house takes no more, and says so before it takes any emeralds', () 
   assert.ok(JSON.stringify(save.world).length < 16_000, 'a full house is a small part of the 1 MiB a save may be');
 });
 
+/** An old save whose first house holds this many things, each in its own place. */
+const houseOf = (count) => {
+  const save = clone(OPENS['one full town'].save);
+  save.world.house = 0;
+  save.world.towns.plains.houses[0].decor = Array.from({ length: count }, (_, i) => (
+    { item: i % 2 ? 'torch' : 'cake', x: ((i * 37) % 101) / 101, y: ((i * 53) % 97) / 97 }));
+  return { ...save, emeralds: 1e6, decorOwned: { cake: 30 } };
+};
+
+test('a house filled to the old limit of 60 takes 40 more, bought or from the box, and all of it is kept', async () => {
+  const save = device(JSON.stringify(houseOf(60)));
+  const house = H.currentHouse(save);
+  assert.equal(house.key, 'plains/0');
+  const old = clone(save.world.towns.plains.houses[0].decor);
+  for (let i = 0; i < 20; i++) {
+    assert.equal(H.buyThing(save, house, 'torch', i / 20, 0.9), 'ok');
+    assert.equal(H.placeThing(save, house, 'cake', i / 20, 0.8), true);
+  }
+  assert.equal(H.thingsIn(save, house).length, 100);
+
+  const spent = () => [save.emeralds, H.inBox(save, 'cake'), JSON.stringify(save.world)];
+  const before = spent();
+  assert.equal(H.buyThing(save, house, 'torch', 0.5, 0.9), 'full');
+  assert.equal(H.placeThing(save, house, 'cake', 0.5, 0.9), false);
+  assert.deepEqual(spent(), before, 'a full house spends nothing');
+
+  assert.equal(H.putThingAway(save, house, 99), true);
+  assert.equal(H.placeThing(save, house, 'cake', 0.5, 0.9), true, 'one put away frees one spot');
+  assert.equal(H.placeThing(save, house, 'cake', 0.5, 0.9), false, 'and only one');
+
+  assert.equal(persistSave(save), true);
+  const want = clone(save.world);
+  assert.deepEqual(want.towns.plains.houses[0].decor.slice(0, 60), old, 'the first 60 are as they were');
+  assert.deepEqual(clone(loadSave().world), want, 'reopened');
+  assert.equal(await decodeSave(await encodeSave(store[KEY])), store[KEY], 'moved by link');
+  const code = exportSave(loadSave());
+  device(null);
+  assert.ok(importSave(code));
+  assert.deepEqual(clone(loadSave().world), want, 'moved by code');
+});
+
+test('an older house with more than the limit keeps all of it', () => {
+  const save = device(JSON.stringify(houseOf(130)));
+  const house = H.currentHouse(save);
+  const before = JSON.stringify(save.world);
+  assert.equal(H.thingsIn(save, house).length, 130);
+  assert.equal(H.placeThing(save, house, 'cake', 0.5, 0.9), false);
+  assert.equal(persistSave(save), true);
+  assert.equal(JSON.stringify(loadSave().world), before);
+});
+
 test('every thing, look and town has what the screen needs to draw it', () => {
   const art = JSON.parse(readFileSync(new URL('sprites.json', `${THEME_ART}/`), 'utf8'));
   for (const t of H.THINGS) assert.ok(art[t.sprite] && t.cost > 0 && t.size > 0, t.id);

@@ -28,7 +28,7 @@ export const THINGS: Thing[] = THEME.house?.things ?? [];
 export const LOOKS: Look[] = THEME.house?.looks ?? [];
 
 // Only adding stops here. A fuller old house still shows everything it has.
-export const MAX_THINGS = 60;
+export const MAX_THINGS = 100;
 export const MAX_FRIENDS = 24;
 
 const PLAYROOM = 'playroom';
