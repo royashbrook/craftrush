@@ -78,7 +78,7 @@ save. There is no migration. A town's id never changes, even when its name does.
   has no such sign. It counts as never used, and its owner has the furnished house. The old
   pointer (`world.town`, `world.house`) is only read, because it also says where a
   friend in `world.carry` is waiting. That friend moves in when first touched.
-- **Adding stops** at 60 things and 24 friends in a house, which is under 16 KB of
+- **Adding stops** at 100 things and 24 friends in a house, which is under 16 KB of
   the 1 MiB a save may be. A fuller old house still shows everything.
 - The room scrolls with the browser's own sideways scrolling. The house is the one
   screen that takes the whole window; the run keeps its portrait column and its
